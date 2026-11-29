@@ -3,7 +3,7 @@
 	<!-- _________________________ Application Settings _________________________ -->
 
 	<app title="pibby corrupted" file="pibby corrupted" packageName="com.Hamoudiyg.pibby-corrupted" package="com.Hamoudiyg.pibby-corrupted" main="Main" version="1.3.0" company="Hamoudiyg" />
-	<app title="FNF: Plus Engine" if="mobile" />
+	<app title="pibby corrupted" if="mobile" />
 
 	<!--Switch Export with Unique ApplicationID and Icon-->
 	<set name="APP_ID" value="0x0100f6c013bbc000" />
