@@ -68,7 +68,6 @@
 	<!-- Assets -->
 	<assets path="assets/fonts" />
 	<assets path="assets/shared" unless="OPT_VER"/>
-	<assets path="assets/shared_opt" rename="assets/shared" if="OPT_VER"/>
 	<assets path="assets/embed" embed="true"/>
 	<assets path="assets/cursor" rename="assets/images/cursor"/>
 	<assets path="assets/videos" if="VIDEOS_ALLOWED"/>
