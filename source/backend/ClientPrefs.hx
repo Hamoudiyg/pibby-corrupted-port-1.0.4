@@ -26,7 +26,7 @@ import mobile.backend.PsychJNI;
 	public var screensaver:Bool = false;
 	public var infinityDisplay:Bool = false; // Extend viewport vertically for modern screens while keeping game at 16:9
 	#if android
-	public var storageType:String = "INTERNAL_DATA";
+	public var storageType:String = "INTERNAL";
 	public var showAndroidLauncher:Bool = true;
 	public var androidLauncherAutoStart:Bool = false;
 	#end
