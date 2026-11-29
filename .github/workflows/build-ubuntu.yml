@@ -183,7 +183,7 @@ jobs:
           cp setup/launch-wayland.sh "$out_dir/PlusEngine-wayland.sh"
           chmod +x "$out_dir/PlusEngine-wayland.sh"
           patchelf --set-rpath '$ORIGIN' "$out_dir/lime.ndll"
-          bash setup/test-lime-wayland.sh "$out_dir/lime.ndll" "$out_dir/PlusEngine"
+          bash setup/test-lime-wayland.sh "$out_dir/lime.ndll" "$out_dir/pibby corrupted"
           tar -C "$out_dir" -czf "dist/FNF-PlusEngine-linux-wayland-x64.tar.gz" .
 
       - name: Upload artifact
