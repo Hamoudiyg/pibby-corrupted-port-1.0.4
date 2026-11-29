@@ -89,7 +89,7 @@
 	</section>
 
 	<assets path='art/readme.txt' rename='do NOT readme.txt' unless="mobile" />
-	<assets path='art/PsychEngine.exe' rename='pibby_corrupted.exe' if="windows" />
+	<!-- <assets path='art/PsychEngine.exe' rename='pibby_corrupted.exe' if="windows" /> -->
 
 	<!-- OpenAL config -->
 	<section if="desktop">
