@@ -1,5 +1,9 @@
 #pragma header
 
+#ifdef GL_ES
+precision highp float;
+#endif
+
 uniform float amount;
 
 vec2 PincushionDistortion(in vec2 uv, float strength)
