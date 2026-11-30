@@ -1,52 +1,57 @@
 function onCreatePost()
-    -- Shader1: Glitchy
     makeLuaSprite("Shader1")
     setSpriteShader("Shader1", "Glitchy")
 
-    -- Shader2: shift glitch
     makeLuaSprite("Shader2")
     setSpriteShader("Shader2", "shift glitch")
 
-    -- Shader3: old film
     makeLuaSprite("Shader3")
     setSpriteShader("Shader3", "old film")
 
+    -- ضبط Glitchy بقيمة هادئة
+    setShaderFloat("Shader1", "AMT", 0.012)
+    setShaderFloat("Shader1", "SPEED", 0.3)
+
+    -- خفض قوة shift glitch لتفادي الشريط الأسود والتشويه العنيف
+    setShaderFloat("Shader2", "range", 0.015)
+    setShaderFloat("Shader2", "noiseQuality", 200.0)
+    setShaderFloat("Shader2", "noiseIntensity", 0.0012)
+    setShaderFloat("Shader2", "offsetIntensity", 0.0012)
+    setShaderFloat("Shader2", "colorR", 0.12)
+    setShaderFloat("Shader2", "colorG", 0.12)
+    setShaderFloat("Shader2", "colorB", 0.12)
+
     runHaxeCode([[
-        var shaderName1 = "Glitchy";
-        game.initLuaShader(shaderName1);
-        var shader1 = game.createRuntimeShader(shaderName1);
-        game.getLuaObject("Shader1").shader = shader1;
+        try {
+            game.initLuaShader("Glitchy");
+            game.initLuaShader("shift glitch");
+            game.initLuaShader("old film");
 
-        var shaderName2 = "shift glitch";
-        game.initLuaShader(shaderName2);
-        var shader2 = game.createRuntimeShader(shaderName2);
-        game.getLuaObject("Shader2").shader = shader2;
+            var o1 = game.getLuaObject("Shader1");
+            var o2 = game.getLuaObject("Shader2");
+            var o3 = game.getLuaObject("Shader3");
 
-        var shaderName3 = "old film";
-        game.initLuaShader(shaderName3);
-        var shader3 = game.createRuntimeShader(shaderName3);
-        game.getLuaObject("Shader3").shader = shader3;
+            if (o1 != null && o1.shader == null) o1.shader = game.createRuntimeShader("Glitchy");
+            if (o2 != null && o2.shader == null) o2.shader = game.createRuntimeShader("shift glitch");
+            if (o3 != null && o3.shader == null) o3.shader = game.createRuntimeShader("old film");
 
-        game.camGame.setFilters([
-            new openfl.filters.ShaderFilter(shader1),
-            new openfl.filters.ShaderFilter(shader2),
-            new openfl.filters.ShaderFilter(shader3)
-        ]);
-        game.camHUD.setFilters([
-            new openfl.filters.ShaderFilter(shader1),
-            new openfl.filters.ShaderFilter(shader2),
-            new openfl.filters.ShaderFilter(shader3)
-        ]);
-        game.camOther.setFilters([
-            new openfl.filters.ShaderFilter(shader1),
-            new openfl.filters.ShaderFilter(shader2),
-            new openfl.filters.ShaderFilter(shader3)
-        ]);
+            var camFilters = [];
+            if (o3 != null && o3.shader != null) camFilters.push(new openfl.filters.ShaderFilter(o3.shader));
+            if (o1 != null && o1.shader != null) camFilters.push(new openfl.filters.ShaderFilter(o1.shader));
+            if (o2 != null && o2.shader != null) camFilters.push(new openfl.filters.ShaderFilter(o2.shader));
+
+            if (game.camGame != null) game.camGame.setFilters(camFilters);
+            if (game.camHUD != null) game.camHUD.setFilters(camFilters);
+            if (game.camOther != null) game.camOther.setFilters([]);
+        } catch (e:Dynamic) {
+            trace("Shader error: " + e);
+        }
     ]])
-
-    addHaxeLibrary("ShaderFilter1", "openfl.filters")
 end
 
 function onUpdatePost()
-    setShaderFloat("Shader3", "iTime", os.clock())
+    local t = os.clock()
+    setShaderFloat("Shader1", "iTime", t)
+    setShaderFloat("Shader2", "iTime", t)
+    setShaderFloat("Shader3", "iTime", t)
 end
