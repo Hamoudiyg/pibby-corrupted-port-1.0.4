@@ -1,10 +1,10 @@
 #pragma header
-uniform float iTime;
-#define iChannel0 bitmap
-#define texture flixel_texture2D
-#define fragColor gl_FragColor
-#define mainImage main
 
+#ifdef GL_ES
+precision highp float;
+#endif
+
+uniform float iTime;
 uniform float range;
 uniform float noiseQuality;
 uniform float noiseIntensity;
@@ -28,7 +28,7 @@ float verticalBar(float pos, float uvY, float offset)
     return x;
 }
 
-void mainImage()
+void main()
 {
     vec2 fragCoord = openfl_TextureCoordv * openfl_TextureSize;
     vec2 iResolution = openfl_TextureSize;
@@ -37,14 +37,14 @@ void mainImage()
     for (float i = 0.0; i < 0.71; i += 0.1313)
     {
         float d = mod(iTime * i, 1.7);
-        float o = sin(1.0 - tan(iTime * 0.24 * i));
+        float o = sin(1.0 - sin(iTime * 0.24 * i));
         o *= offsetIntensity;
         uv.x += verticalBar(d, uv.y, o);
     }
 
     float uvY = uv.y;
     uvY *= noiseQuality;
-    uvY = float(int(uvY)) * (1.0 / noiseQuality);
+    uvY = floor(uvY) * (1.0 / noiseQuality);
     float noise = rand(vec2(iTime * 0.00001, uvY));
     uv.x += noise * noiseIntensity;
 
@@ -52,12 +52,12 @@ void mainImage()
     vec2 offsetG = vec2(0.0073 * (cos(iTime * 0.97)), 0.0) * colorG;
     vec2 offsetB = vec2(0.0073 * (cos(iTime * 0.97)), 0.0) * colorB;
 
-    float r = texture(iChannel0, uv + offsetR).r;
-    float g = texture(iChannel0, uv + offsetG).g;
-    float b = texture(iChannel0, uv + offsetB).b;
+    float r = flixel_texture2D(bitmap, uv + offsetR).r;
+    float g = flixel_texture2D(bitmap, uv + offsetG).g;
+    float b = flixel_texture2D(bitmap, uv + offsetB).b;
 
     vec4 tex = vec4(r, g, b, 1.0);
-    fragColor = tex;
+    gl_FragColor = tex;
 
     gl_FragColor.a = flixel_texture2D(bitmap, openfl_TextureCoordv).a;
 }

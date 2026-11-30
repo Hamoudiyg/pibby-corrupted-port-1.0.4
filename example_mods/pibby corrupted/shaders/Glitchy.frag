@@ -1,21 +1,21 @@
 #pragma header
-uniform float iTime;
-#define iChannel0 bitmap
-#define texture flixel_texture2D
-#define fragColor gl_FragColor
-#define mainImage main
 
-uniform float AMT; // 0 - 1 glitch amount
-uniform float SPEED; // 0 - 1 speed
+#ifdef GL_ES
+precision highp float;
+#endif
+
+uniform float iTime;
+uniform float AMT;
+uniform float SPEED;
 
 float random2d(vec2 n)
 {
     return fract(sin(dot(n, vec2(12.9898, 4.1414))) * 43758.5453);
 }
 
-float randomRange(in vec2 seed, in float min, in float max)
+float randomRange(in vec2 seed, in float minVal, in float maxVal)
 {
-    return min + random2d(seed) * (max - min);
+    return minVal + random2d(seed) * (maxVal - minVal);
 }
 
 float insideRange(float v, float bottom, float top)
@@ -31,21 +31,21 @@ void main()
     float time = floor(iTime * SPEED * 60.0);
     vec2 uv = fragCoord.xy / iResolution.xy;
 
-    vec3 outCol = texture(iChannel0, uv).rgb;
+    vec3 outCol = flixel_texture2D(bitmap, uv).rgb;
 
     float maxOffset = AMT / 2.0;
-    for (int i = 0; i < 10; i++)
+    for (float i = 0.0; i < 10.0; i += 1.0)
     {
-        if (float(i) < 10.0 * AMT)
+        if (i < 10.0 * AMT)
         {
-            float sliceY = random2d(vec2(time, 2345.0 + float(i)));
-            float sliceH = random2d(vec2(time, 9035.0 + float(i))) * 0.25;
-            float hOffset = randomRange(vec2(time, 9625.0 + float(i)), -maxOffset, maxOffset);
+            float sliceY = random2d(vec2(time, 2345.0 + i));
+            float sliceH = random2d(vec2(time, 9035.0 + i)) * 0.25;
+            float hOffset = randomRange(vec2(time, 9625.0 + i), -maxOffset, maxOffset);
             vec2 uvOff = uv;
             uvOff.x += hOffset;
             if (insideRange(uv.y, sliceY, fract(sliceY + sliceH)) == 1.0)
             {
-                outCol = texture(iChannel0, uvOff).rgb;
+                outCol = flixel_texture2D(bitmap, uvOff).rgb;
             }
         }
     }
@@ -56,16 +56,16 @@ void main()
                           randomRange(vec2(time, 7205.0), -maxColOffset, maxColOffset));
     if (rnd < 0.33)
     {
-        outCol.r = texture(iChannel0, uv + colOffset).r;
+        outCol.r = flixel_texture2D(bitmap, uv + colOffset).r;
     }
     else if (rnd < 0.66)
     {
-        outCol.g = texture(iChannel0, uv + colOffset).g;
+        outCol.g = flixel_texture2D(bitmap, uv + colOffset).g;
     }
     else
     {
-        outCol.b = texture(iChannel0, uv + colOffset).b;
+        outCol.b = flixel_texture2D(bitmap, uv + colOffset).b;
     }
 
-    fragColor = vec4(outCol, flixel_texture2D(iChannel0, uv).a);
+    gl_FragColor = vec4(outCol, flixel_texture2D(bitmap, uv).a);
 }
