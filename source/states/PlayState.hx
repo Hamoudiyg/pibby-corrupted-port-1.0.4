@@ -638,7 +638,8 @@ class PlayState extends MusicBeatState
 		uiGroup.add(timeBar);
 		uiGroup.add(timeTxt);
 
-		noteGroup.add(strumLineNotes);
+		if (strumLineNotes != null)
+			noteGroup.add(strumLineNotes);
 		initStrumLines();
 
 		if(ClientPrefs.data.timeBarType == 'Song Name')
@@ -659,11 +660,12 @@ class PlayState extends MusicBeatState
 		#end
 		generateSong();
 
-		noteGroup.add(grpNoteSplashes);
-		if(!ClientPrefs.data.hideSustainSplash && !ClientPrefs.data.lowQuality)
+		if (grpNoteSplashes != null)
+			noteGroup.add(grpNoteSplashes);
+		if(!ClientPrefs.data.hideSustainSplash && !ClientPrefs.data.lowQuality && grpHoldSplashes != null)
 			noteGroup.add(grpHoldSplashes);
 
-		if(eventsPushed.contains('Lyric Event'))
+		if(eventsPushed != null && eventsPushed.contains('Lyric Event'))
 		{
 			lyricGroup = new FlxSpriteGroup();
 			lyricGroup.cameras = [camHUD];
@@ -725,7 +727,7 @@ class PlayState extends MusicBeatState
 		iconP2.alpha = ClientPrefs.data.healthBarAlpha;
 		uiGroup.add(iconP2);
 
-		if(eventsPushed.contains('Add Secondary Icon'))
+		if(eventsPushed != null && eventsPushed.contains('Add Secondary Icon'))
 		{
 			iconGF = new HealthIcon(gf != null ? gf.healthIcon : 'gf', true, false, gf != null ? gf.iconFps : 24);
 			if (gf != null && gf.animatedIcon) iconGF.changeIcon(iconGF.getCharacter(), false, true, gf != null ? gf.iconFps : 24);
@@ -775,8 +777,8 @@ class PlayState extends MusicBeatState
 
 		uiGroup.cameras = [camHUD];
 		noteGroup.cameras = [camHUD];
-		grpNoteSplashes.cameras = [camHUD];
-		grpHoldSplashes.cameras = [camHUD];
+		if (grpNoteSplashes != null) grpNoteSplashes.cameras = [camHUD];
+		if (grpHoldSplashes != null) grpHoldSplashes.cameras = [camHUD];
 		comboGroup.cameras = [ClientPrefs.data.comboInGame ? camGame : camHUD];
 		// Add after every HUD and note group: lyrics remain in camHUD but are its
 		// final layer, rather than being hidden by later HUD additions.
@@ -786,19 +788,21 @@ class PlayState extends MusicBeatState
 		startingSong = true;
 
 		#if LUA_ALLOWED
-		if (!skipDenseBotplayNoteScripts())
+		if (!skipDenseBotplayNoteScripts() && noteTypes != null)
 			for (notetype in noteTypes)
 				startLuasNamed('custom_notetypes/' + notetype + '.lua');
-		for (event in eventsPushed)
-			startLuasNamed('custom_events/' + event + '.lua');
+		if (eventsPushed != null)
+			for (event in eventsPushed)
+				startLuasNamed('custom_events/' + event + '.lua');
 		#end
 
 		#if HSCRIPT_ALLOWED
-		if (!skipDenseBotplayNoteScripts())
+		if (!skipDenseBotplayNoteScripts() && noteTypes != null)
 			for (notetype in noteTypes)
 				startHScriptsNamed('custom_notetypes/' + notetype + '.hx');
-		for (event in eventsPushed)
-			startHScriptsNamed('custom_events/' + event + '.hx');
+		if (eventsPushed != null)
+			for (event in eventsPushed)
+				startHScriptsNamed('custom_events/' + event + '.hx');
 		#end
 		noteTypes = null;
 		eventsPushed = null;
@@ -825,11 +829,17 @@ class PlayState extends MusicBeatState
 		#end
 
 		addMobileControls();
-		mobileControls.instance.visible = true;
-		mobileControls.onButtonDown.add(onButtonPress);
-		mobileControls.onButtonUp.add(onButtonRelease);
+		if (mobileControls != null)
+		{
+			if (mobileControls.instance != null)
+				mobileControls.instance.visible = true;
+			if (mobileControls.onButtonDown != null)
+				mobileControls.onButtonDown.add(onButtonPress);
+			if (mobileControls.onButtonUp != null)
+				mobileControls.onButtonUp.add(onButtonRelease);
+		}
 
-		if(eventNotes.length > 0)
+		if(eventNotes != null && eventNotes.length > 0)
 		{
 			for (event in eventNotes) event.strumTime -= eventEarlyTrigger(event);
 			eventNotes.sort(sortByTime);
@@ -883,8 +893,9 @@ class PlayState extends MusicBeatState
 		cachePopUpScore();
 		initBreakTimerHud();
 
-		if(eventNotes.length < 1) checkEventNote();
-		versionText.cameras = [camOther];
+		if(eventNotes == null || eventNotes.length < 1) checkEventNote();
+		if(versionText != null && camOther != null)
+			versionText.cameras = [camOther];
 	}
 
 	function relayoutHud():Void
