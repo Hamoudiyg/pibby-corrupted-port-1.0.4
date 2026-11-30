@@ -40,9 +40,12 @@ function onCreatePost()
             if (o1 != null && o1.shader != null) camFilters.push(new openfl.filters.ShaderFilter(o1.shader));
             if (o2 != null && o2.shader != null) camFilters.push(new openfl.filters.ShaderFilter(o2.shader));
 
+            var otherFilters = [];
+            if (o3 != null && o3.shader != null) otherFilters.push(new openfl.filters.ShaderFilter(o3.shader));
+
             if (game.camGame != null) game.camGame.setFilters(camFilters);
             if (game.camHUD != null) game.camHUD.setFilters(camFilters);
-            if (game.camOther != null) game.camOther.setFilters([]);
+            if (game.camOther != null) game.camOther.setFilters(otherFilters);
         } catch (e:Dynamic) {
             trace("Shader error: " + e);
         }
