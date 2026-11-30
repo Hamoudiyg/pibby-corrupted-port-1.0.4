@@ -1,5 +1,9 @@
 #pragma header
 
+#ifdef GL_ES
+precision highp float;
+#endif
+
 uniform float iTime;
 uniform bool vignetteOn;
 uniform bool perspectiveOn;
