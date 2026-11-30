@@ -498,7 +498,7 @@ class StorageUtil
 		return ok;
 	}
 
-	private static function copyAssetEverywhere(assetPath:String, target:Dynamic, useExternal:Bool,
+    private static function copyAssetEverywhere(assetPath:String, target:Dynamic, useExternal:Bool,
 			failedFiles:Array<String>):Bool
 	{
 		if (!OpenFLAssets.exists(assetPath))
@@ -507,34 +507,39 @@ class StorageUtil
 			return false;
 		}
 
-		var allOk = true;
-
+		var internalOk = false;
 		if (!ensureAssetDir(target.kind, false, target.internalDir))
 		{
-			failedFiles.push('$assetPath (Failed to create internal directory)');
-			allOk = false;
+			failedFiles.push('$assetPath (Failed to create internal directory: ${target.internalDir})');
 		}
 		else if (!copyAssetToDirectory(assetPath, target.internalDir, target.relativePath))
 		{
-			failedFiles.push('$assetPath (Failed to copy to internal storage)');
-			allOk = false;
+			failedFiles.push('$assetPath (Failed to copy to internal storage: ${target.internalDir})');
+		}
+		else
+		{
+			internalOk = true;
 		}
 
+		var externalOk = true;
 		if (useExternal)
 		{
+			externalOk = false;
 			if (!ensureAssetDir(target.kind, true, target.externalDir))
 			{
-				failedFiles.push('$assetPath (Failed to create external directory)');
-				allOk = false;
+				failedFiles.push('$assetPath (Failed to create external directory: ${target.externalDir})');
 			}
 			else if (!copyAssetToDirectory(assetPath, target.externalDir, target.relativePath))
 			{
-				failedFiles.push('$assetPath (Failed to copy to external storage)');
-				allOk = false;
+				failedFiles.push('$assetPath (Failed to copy to external storage: ${target.externalDir})');
+			}
+			else
+			{
+				externalOk = true;
 			}
 		}
 
-		return allOk;
+		return internalOk && externalOk;
 	}
 
 	public static function copyAssets():Array<String>
@@ -605,25 +610,31 @@ class StorageUtil
 			failedFiles.push('Global error: ${Std.string(e)}');
 		}
 
+		for (err in failedFiles)
+	            trace('FAILED ASSET DETAIL: $err');
+
 		return failedFiles;
 	}
 
-	private static function copyAssetToDirectory(assetPath:String, targetDir:String, relativePath:String):Bool
+    private static function copyAssetToDirectory(assetPath:String, targetDir:String, relativePath:String):Bool
 	{
 		try
 		{
-			final fullPath:String = Path.join([targetDir, relativePath]);
+			var cleanRel = Path.normalize(relativePath);
+			while (cleanRel.startsWith('/'))
+				cleanRel = cleanRel.substr(1);
+
+			final fullPath:String = Path.join([targetDir, cleanRel]);
 			final fileDir:String = Path.directory(fullPath);
 
 			if (!ensureDirectory(fileDir))
 			{
-				trace('Failed to create file directory: $fileDir');
+				trace('Failed to create file directory: $fileDir for asset: $assetPath');
 				return false;
 			}
 
 			if (FileSystem.exists(fullPath))
 			{
-				trace('File already exists: $fullPath, skipping...');
 				return true;
 			}
 
@@ -642,7 +653,7 @@ class StorageUtil
 				final bytes:Bytes = OpenFLAssets.getBytes(assetPath);
 				if (bytes == null)
 				{
-					trace('Failed to get bytes for asset: $assetPath');
+					trace('Failed to get bytes for asset: $assetPath -> $fullPath');
 					return false;
 				}
 				File.saveBytes(fullPath, bytes);
@@ -652,7 +663,7 @@ class StorageUtil
 		}
 		catch (e:Dynamic)
 		{
-			trace('Error copying asset $assetPath to $targetDir: ${Std.string(e)}');
+			trace('Error copying asset [$assetPath] to [$targetDir/$relativePath]: ${Std.string(e)}');
 			return false;
 		}
 	}
