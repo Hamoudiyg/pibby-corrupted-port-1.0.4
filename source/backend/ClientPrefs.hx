@@ -12,10 +12,10 @@ import mobile.backend.PsychJNI;
 @:structInit class SaveVariables
 {
 	// Mobile / touch
-	public var extraButtons:String = "NONE"; // mobile extra button option
+	public var extraButtons:String = "SINGLE"; // mobile extra button option
 	public var hitboxPos:Bool = true; // hitbox extra button position option
 	public var dynamicColors:Bool = true; // yes cause its cool -Karim
-	public var controlsAlpha:Float = FlxG.onMobile ? 0.6 : 0;
+	public var controlsAlpha:Float = FlxG.onMobile ? 0.5 : 0;
 	public var showTouchPointer:Bool = true; // show touch pointer indicator (like Android dev option)
 	public var showMobileDebugButtons:Bool = true; // show the trace/mod-state buttons on mobile
 	public var mobileScrollSensitivity:Float = 1.0; // Touch menu swipe response multiplier
@@ -26,7 +26,7 @@ import mobile.backend.PsychJNI;
 	public var screensaver:Bool = false;
 	public var infinityDisplay:Bool = false; // Extend viewport vertically for modern screens while keeping game at 16:9
 	#if android
-	public var storageType:String = "EXTERNAL_DATA";
+	public var storageType:String = "INTERNAL";
 	public var showAndroidLauncher:Bool = true;
 	public var androidLauncherAutoStart:Bool = false;
 	#end
@@ -183,21 +183,21 @@ import mobile.backend.PsychJNI;
 	public var menuDarkTheme:Bool = false;
 	public var menuThemeMode:String = 'Light';
 	public var pauseMusic:String = 'Tea Time';
-	public var checkForUpdates:Bool = true;
+	public var checkForUpdates:Bool = false;
 	public var comboStacking:Bool = true;
 	public var discordRPC:Bool = true;
 	public var language:String = 'en-US';
 	public var dynamicCombo:Bool = false;
-	public var resultsStateAtEnd:Bool = true;
+	public var resultsStateAtEnd:Bool = false;
 	public var vanillaTransition:Bool = false; // Use vanilla Psych Engine transition instead of custom
-	public var stickerTransition:Bool = true; // Show sticker transition when exit
+	public var stickerTransition:Bool = false; // Show sticker transition when exit
 	public var optionsMenuStyle:String = 'Plus'; // Plus, Psych
 	public var pauseCountdown:Bool = false; // Enable countdown when resuming from pause
 	public var heyIntro:Bool = false; // Boyfriend and Girlfriend do Hey! animation on countdown Go!
 	public var breakTimer:Bool = false; // Show timer when next notes are approaching
-	public var usePsychFreeplay:Bool = true; // Legacy compatibility mirror for freeplayMenuStyle
-	public var mainMenuStyle:String = 'Normal'; // Normal, Plus
-	public var freeplayMenuStyle:String = 'Normal'; // Normal, Plus
+	public var usePsychFreeplay:Bool = false; // Legacy compatibility mirror for freeplayMenuStyle
+	public var mainMenuStyle:String = 'plus'; // Normal, Plus
+	public var freeplayMenuStyle:String = 'plus'; // Normal, Plus
 	public var cneStyleDragCharacter:Bool = false;
 	public var canDragCameraStage:Bool = true;
 
