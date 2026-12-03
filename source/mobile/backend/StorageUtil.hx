@@ -24,9 +24,9 @@ class StorageUtil
 {
 	#if sys
 	private static final rootDir:String = LimeSystem.applicationStorageDirectory;
-	private static final publicFolderName:String = '.PibbyCorrupted';
-	private static final legacyPublicFolderName:String = 'PibbyCorrupted';
-	private static final androidPackageName:String = 'com.Hamoudiyg.pibby_corrupted';
+	private static final publicFolderName:String = '.PlusEngine';
+	private static final legacyPublicFolderName:String = 'PlusEngine';
+	private static final androidPackageName:String = 'com.leninasto.plusengine';
 
 	#if android
 	private static var cachedStorageType:String = null;
@@ -498,7 +498,7 @@ class StorageUtil
 		return ok;
 	}
 
-    private static function copyAssetEverywhere(assetPath:String, target:Dynamic, useExternal:Bool,
+	private static function copyAssetEverywhere(assetPath:String, target:Dynamic, useExternal:Bool,
 			failedFiles:Array<String>):Bool
 	{
 		if (!OpenFLAssets.exists(assetPath))
@@ -507,39 +507,34 @@ class StorageUtil
 			return false;
 		}
 
-		var internalOk = false;
+		var allOk = true;
+
 		if (!ensureAssetDir(target.kind, false, target.internalDir))
 		{
-			failedFiles.push('$assetPath (Failed to create internal directory: ${target.internalDir})');
+			failedFiles.push('$assetPath (Failed to create internal directory)');
+			allOk = false;
 		}
 		else if (!copyAssetToDirectory(assetPath, target.internalDir, target.relativePath))
 		{
-			failedFiles.push('$assetPath (Failed to copy to internal storage: ${target.internalDir})');
-		}
-		else
-		{
-			internalOk = true;
+			failedFiles.push('$assetPath (Failed to copy to internal storage)');
+			allOk = false;
 		}
 
-		var externalOk = true;
 		if (useExternal)
 		{
-			externalOk = false;
 			if (!ensureAssetDir(target.kind, true, target.externalDir))
 			{
-				failedFiles.push('$assetPath (Failed to create external directory: ${target.externalDir})');
+				failedFiles.push('$assetPath (Failed to create external directory)');
+				allOk = false;
 			}
 			else if (!copyAssetToDirectory(assetPath, target.externalDir, target.relativePath))
 			{
-				failedFiles.push('$assetPath (Failed to copy to external storage: ${target.externalDir})');
-			}
-			else
-			{
-				externalOk = true;
+				failedFiles.push('$assetPath (Failed to copy to external storage)');
+				allOk = false;
 			}
 		}
 
-		return internalOk && externalOk;
+		return allOk;
 	}
 
 	public static function copyAssets():Array<String>
@@ -610,31 +605,25 @@ class StorageUtil
 			failedFiles.push('Global error: ${Std.string(e)}');
 		}
 
-		for (err in failedFiles)
-	            trace('FAILED ASSET DETAIL: $err');
-
 		return failedFiles;
 	}
 
-    private static function copyAssetToDirectory(assetPath:String, targetDir:String, relativePath:String):Bool
+	private static function copyAssetToDirectory(assetPath:String, targetDir:String, relativePath:String):Bool
 	{
 		try
 		{
-			var cleanRel = Path.normalize(relativePath);
-			while (cleanRel.startsWith('/'))
-				cleanRel = cleanRel.substr(1);
-
-			final fullPath:String = Path.join([targetDir, cleanRel]);
+			final fullPath:String = Path.join([targetDir, relativePath]);
 			final fileDir:String = Path.directory(fullPath);
 
 			if (!ensureDirectory(fileDir))
 			{
-				trace('Failed to create file directory: $fileDir for asset: $assetPath');
+				trace('Failed to create file directory: $fileDir');
 				return false;
 			}
 
 			if (FileSystem.exists(fullPath))
 			{
+				trace('File already exists: $fullPath, skipping...');
 				return true;
 			}
 
@@ -653,7 +642,7 @@ class StorageUtil
 				final bytes:Bytes = OpenFLAssets.getBytes(assetPath);
 				if (bytes == null)
 				{
-					trace('Failed to get bytes for asset: $assetPath -> $fullPath');
+					trace('Failed to get bytes for asset: $assetPath');
 					return false;
 				}
 				File.saveBytes(fullPath, bytes);
@@ -663,7 +652,7 @@ class StorageUtil
 		}
 		catch (e:Dynamic)
 		{
-			trace('Error copying asset [$assetPath] to [$targetDir/$relativePath]: ${Std.string(e)}');
+			trace('Error copying asset $assetPath to $targetDir: ${Std.string(e)}');
 			return false;
 		}
 	}
