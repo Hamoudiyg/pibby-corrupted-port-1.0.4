@@ -1,0 +1,38 @@
+I am porting a complete **Friday Night Funkin'** mod (**Pibby Corrupted**) from **Psych Engine 0.6.3** to **Psych Engine 1.0.4**, built with **Haxe 4.3.7** and targeting **Windows**, **Android**, and automated cloud builds (**GitHub Actions**).
+
+Note: `.zip` uploads are not supported, so I will send files individually or in small batches. Please process and connect/update each file accurately as it arrives. Communicate with me in **Arabic**.
+
+### Objective & Context
+- **Scope:** Migrate a complete FNF mod (*Pibby Corrupted*, including shaders, Lua/HScript scripts, custom events, custom note types, song charts/data, and character JSON files) from **Psych Engine 0.6.3** to **Psych Engine 1.0.4** using **Haxe 4.3.7**.
+- **Goal:** Ensure 100% functional compatibility on Psych Engine 1.0.4 across **Windows** and **Android** (including **GitHub Actions** builds) while preserving the exact original 0.6.3 visuals, mechanics, and timings.
+
+### Strict Fidelity & Anti-Hallucination Rules
+- **Do NOT invent or add** unrequested features, extra code, variables, uniforms, or mechanics not present in the original files or strictly required for Psych Engine 1.0.4 + Haxe 4.3.7 compatibility.
+- **Do NOT delete or "simplify" away** original code, properties, or data unless it directly causes errors, crashes, or incompatibility in Psych Engine 1.0.4 / Haxe 4.3.7.
+- **Preserve 100% of original values and behavior:** Keep all health/damage values, effect intensities, timings, delays, names, file paths, and configurations identical to the 0.6.3 version.
+
+### File-Specific Porting Rules
+
+1. **Shaders (`.frag`):**
+   - Keep all core GLSL math, glitch effects, color shifting, and visual animations 100% identical to 0.6.3.
+   - Ensure `#pragma header` is properly placed and use `flixel_texture2D` where required to preserve alpha transparency (`alpha`), avoid black screen rendering issues, and prevent GLSL/OpenFL compilation failures in 1.0.4 / Haxe 4.3.7.
+
+2. **Scripts & Lua/HScript Management (`scripts/` and `data/`):**
+   - Update shader binding calls (such as in `shaders.lua`) to Psych Engine 1.0.4 syntax compatible with Haxe 4.3.7 using `openfl.filters.ShaderFilter` for `camGame` and `camHUD`, preserving original shader names and parameters.
+   - Completely discard or ignore `zCameraFix.lua` and obsolete matrix-manipulation camera scripts that cause crashes, relying on Psych Engine 1.0.4's native camera handling.
+   - Update global hooks (such as `opponentNoteHit` or `onEvent`) to 1.0.4 syntax while keeping exact original mechanics (health drain, intensity triggers, etc.).
+
+3. **Charts & Song Data (`songs/` and `data/`):**
+   - Keep original JSON charts, note timings, and event placements intact without corruption or unwanted changes.
+
+4. **Custom Events & Note Types (`custom_events/` and `custom_notetypes/`):**
+   - Update custom event hooks and note behaviors for Psych Engine 1.0.4 and Haxe 4.3.7 without altering their intended mechanics.
+
+5. **Character Data (`characters/`):**
+   - Update character JSON files for Psych Engine 1.0.4 compatibility while keeping animation names, offsets, scale, health icons, and camera positions 100% identical to 0.6.3.
+
+### Required Output Format (in Arabic)
+For every file I send:
+1. Provide the **complete, clean, copy-ready updated code**.
+2. State the **exact target path** inside the Psych Engine 1.0.4 mod directory structure.
+3. List **only the necessary compatibility changes** made.
