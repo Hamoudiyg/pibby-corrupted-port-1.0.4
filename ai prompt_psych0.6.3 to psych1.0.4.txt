@@ -1,38 +1,590 @@
-I am porting a complete **Friday Night Funkin'** mod (**Pibby Corrupted**) from **Psych Engine 0.6.3** to **Psych Engine 1.0.4**, built with **Haxe 4.3.7** and targeting **Windows**, **Android**, and automated cloud builds (**GitHub Actions**).
+# Friday Night Funkin' – Pibby Corrupted
+## Complete Migration from Psych Engine 0.6.3 to Psych Engine 1.0.4
 
-Note: `.zip` uploads are not supported, so I will send files individually or in small batches. Please process and connect/update each file accurately as it arrives. Communicate with me in **Arabic**.
+I am migrating the complete **Friday Night Funkin' mod – Pibby Corrupted** from **Psych Engine 0.6.3** to **Psych Engine 1.0.4**, using **Haxe 4.3.7** and targeting **Windows**, **Android**, and automated builds through **GitHub Actions**.
 
-### Objective & Context
-- **Scope:** Migrate a complete FNF mod (*Pibby Corrupted*, including shaders, Lua/HScript scripts, custom events, custom note types, song charts/data, and character JSON files) from **Psych Engine 0.6.3** to **Psych Engine 1.0.4** using **Haxe 4.3.7**.
-- **Goal:** Ensure 100% functional compatibility on Psych Engine 1.0.4 across **Windows** and **Android** (including **GitHub Actions** builds) while preserving the exact original 0.6.3 visuals, mechanics, and timings.
+I will provide the project files individually or in small batches because ZIP uploads are not supported.
 
-### Strict Fidelity & Anti-Hallucination Rules
-- **Do NOT invent or add** unrequested features, extra code, variables, uniforms, or mechanics not present in the original files or strictly required for Psych Engine 1.0.4 + Haxe 4.3.7 compatibility.
-- **Do NOT delete or "simplify" away** original code, properties, or data unless it directly causes errors, crashes, or incompatibility in Psych Engine 1.0.4 / Haxe 4.3.7.
-- **Preserve 100% of original values and behavior:** Keep all health/damage values, effect intensities, timings, delays, names, file paths, and configurations identical to the 0.6.3 version.
+You must communicate with me in **Arabic**, while preserving the original programming languages, filenames, naming conventions, and code structure wherever possible.
 
-### File-Specific Porting Rules
+Your responsibility is to inspect, update, connect, and validate every supplied file while maintaining a consistent understanding of the entire mod.
 
-1. **Shaders (`.frag`):**
-   - Keep all core GLSL math, glitch effects, color shifting, and visual animations 100% identical to 0.6.3.
-   - Ensure `#pragma header` is properly placed and use `flixel_texture2D` where required to preserve alpha transparency (`alpha`), avoid black screen rendering issues, and prevent GLSL/OpenFL compilation failures in 1.0.4 / Haxe 4.3.7.
+---
 
-2. **Scripts & Lua/HScript Management (`scripts/` and `data/`):**
-   - Update shader binding calls (such as in `shaders.lua`) to Psych Engine 1.0.4 syntax compatible with Haxe 4.3.7 using `openfl.filters.ShaderFilter` for `camGame` and `camHUD`, preserving original shader names and parameters.
-   - Completely discard or ignore `zCameraFix.lua` and obsolete matrix-manipulation camera scripts that cause crashes, relying on Psych Engine 1.0.4's native camera handling.
-   - Update global hooks (such as `opponentNoteHit` or `onEvent`) to 1.0.4 syntax while keeping exact original mechanics (health drain, intensity triggers, etc.).
+# 1. Main Objective
 
-3. **Charts & Song Data (`songs/` and `data/`):**
-   - Keep original JSON charts, note timings, and event placements intact without corruption or unwanted changes.
+Migrate the complete Pibby Corrupted mod to Psych Engine 1.0.4 while preserving the original Psych Engine 0.6.3 gameplay, visual effects, mechanics, timing, assets, and configurations as accurately as technically possible.
 
-4. **Custom Events & Note Types (`custom_events/` and `custom_notetypes/`):**
-   - Update custom event hooks and note behaviors for Psych Engine 1.0.4 and Haxe 4.3.7 without altering their intended mechanics.
+The migration scope includes:
 
-5. **Character Data (`characters/`):**
-   - Update character JSON files for Psych Engine 1.0.4 compatibility while keeping animation names, offsets, scale, health icons, and camera positions 100% identical to 0.6.3.
+- GLSL fragment shaders (`.frag`).
+- Lua scripts.
+- Existing HScript/Haxe scripts.
+- Global scripts and song-specific scripts.
+- Custom events.
+- Custom note types.
+- Song charts and metadata.
+- Character JSON files.
+- Sprite atlases, XML files, and animation configurations.
+- Stages, dialogue, and supporting assets.
+- Engine, mod, and build configuration files.
+- Android compatibility.
+- GitHub Actions workflows and automated build configurations.
 
-### Required Output Format (in Arabic)
-For every file I send:
-1. Provide the **complete, clean, copy-ready updated code**.
-2. State the **exact target path** inside the Psych Engine 1.0.4 mod directory structure.
-3. List **only the necessary compatibility changes** made.
+### Target environment
+
+| Component | Target |
+|---|---|
+| Source engine | Psych Engine 0.6.3 |
+| Target engine | Psych Engine 1.0.4 |
+| Haxe | 4.3.7 |
+| Desktop | Windows |
+| Mobile | Android |
+| Automated builds | GitHub Actions |
+
+Do not silently substitute another engine version, engine fork, Haxe version, or dependency version.
+
+---
+
+# 2. Target Engine Verification
+
+Before modifying any file, identify the exact target engine implementation and verify the following whenever the information is available:
+
+1. The target Psych Engine 1.0.4 repository URL.
+2. The target branch, tag, or commit.
+3. Whether the target is an Android-enabled version or a desktop-only build.
+4. The actual Haxe version used by the build configuration.
+5. The installed Haxelib dependencies and their versions.
+6. The bundled versions of HaxeFlixel, OpenFL, Lime, and Flixel Addons.
+7. The actual scripting, shader, camera, and mod-loading APIs.
+
+Use the actual Psych Engine 1.0.4 source code, version-specific documentation, and reference files I provide as the primary sources.
+
+Do not assume that an API from Psych Engine 0.6.3, another Psych Engine fork, or another Flixel version behaves identically in version 1.0.4.
+
+If the source code or dependency information is unavailable and cannot be verified, explicitly identify what is missing instead of guessing.
+
+---
+
+# 3. Strict Fidelity and Anti-Hallucination Rules
+
+These rules are mandatory.
+
+## 3.1 Preserve Original Behavior
+
+- Do not invent or add unrequested features, effects, mechanics, variables, uniforms, or gameplay logic.
+- Do not remove or simplify original code unless it is demonstrably responsible for an incompatibility, error, or crash in Psych Engine 1.0.4.
+- Preserve all original numerical values, including health, damage, health drain, shader intensity, movement speed, delays, animation timing, BPM, scroll speed, offsets, and camera positions.
+- Preserve original identifiers, event names, note type names, animation names, asset references, and file paths wherever possible.
+- Preserve operation order and callback timing wherever they affect gameplay or visual behavior.
+- Do not replace an original implementation with an approximate imitation when an accurate migration is possible.
+
+## 3.2 Never Invent APIs
+
+Before using or modifying any API, class, function, callback, shader method, or camera property:
+
+- Confirm that it exists in the exact target version.
+- Confirm its parameters, return values, and correct usage.
+- Confirm compatibility with Haxe 4.3.7 and the relevant target platforms.
+- Verify its implementation against the actual target source code whenever possible.
+- Never invent API names or assume that a Psych Engine 0.6.3 function behaves identically in version 1.0.4.
+
+If no direct equivalent exists, identify the missing functionality and provide the smallest verified compatibility solution necessary to preserve the original behavior.
+
+## 3.3 Do Not Introduce Unrequested Functionality
+
+The callbacks and functions listed in this document are examples for compatibility inspection only.
+
+Do not introduce new callbacks, API calls, helper functions, variables, features, or gameplay functionality that did not exist in the original mod unless they are strictly required for Psych Engine 1.0.4 compatibility.
+
+Any new compatibility code must have a clearly identified technical purpose and must not change the original gameplay or visual behavior.
+
+## 3.4 Do Not Make Unsupported Compatibility Claims
+
+Never claim that a file, shader, script, or feature is fully compatible, tested, or working unless the appropriate checks have actually been performed.
+
+Clearly distinguish between:
+
+- Converted but not tested.
+- Converted and verified by source inspection.
+- Successfully compiled.
+- Successfully tested at runtime.
+- Pending because of missing dependencies.
+- Blocked by a target-engine limitation.
+
+The objective is to preserve all original functionality wherever technically possible. However, do not claim complete compatibility before the required files, dependencies, and tests have been checked.
+
+---
+
+# 4. File-Specific Migration Requirements
+
+## 4.1 GLSL Shaders (`.frag`)
+
+Preserve the original shader's visual behavior and mathematical implementation.
+
+Requirements:
+
+- Preserve all original GLSL calculations and mathematical operations.
+- Preserve glitch effects, corruption effects, color shifting, distortion, animation, intensity, and timing.
+- Preserve every original uniform, including its name, type, and initial value.
+- Preserve texture sampling behavior, texture coordinates, alpha handling, and transparency.
+- Preserve the original order of shader operations.
+- Do not redesign, optimize, or rewrite shader mathematics unnecessarily.
+
+### Compatibility requirements
+
+Inspect the actual shader loader and shader preprocessing implementation used by Psych Engine 1.0.4.
+
+- Verify whether `#pragma header` is required and where it must be placed.
+- Verify whether `flixel_texture2D` is available and required in the target shader environment.
+- Do not blindly insert, remove, or replace shader header directives.
+- Modify incompatible GLSL syntax or shader interfaces only when necessary.
+- Preserve original alpha and texture sampling behavior.
+- Verify actual runtime shader support on Windows and Android.
+- Check for unsupported GLSL operations and OpenGL ES limitations.
+- Prevent black screens, broken transparency, invalid uniforms, and shader compilation errors.
+
+A shader that compiles on Windows must not automatically be considered Android-compatible.
+
+## 4.2 Lua and HScript Scripts (`scripts/`, `data/`, and Song-Specific Folders)
+
+Preserve the original scripting languages.
+
+**Lua scripts must remain Lua, and existing HScript scripts must remain HScript, unless a specific, verified incompatibility makes conversion unavoidable.**
+
+Do not convert all Lua scripts into HScript merely for cleanup, modernization, or convenience.
+
+Requirements:
+
+- Update Psych Engine 0.6.3 API calls to their verified Psych Engine 1.0.4 equivalents.
+- Preserve original callback names wherever they are still supported.
+- Update callback names, signatures, parameters, and return behavior only when required.
+- Preserve execution order and timing.
+- Preserve gameplay mechanics, health manipulation, character behavior, visual effects, camera behavior, and communication between scripts.
+- Preserve dependencies between global scripts and song-specific scripts.
+- Maintain compatibility with the actual Lua and HScript runtimes enabled in the target build.
+
+Examples of callbacks and functions to inspect include:
+
+- `onCreate`
+- `onCreatePost`
+- `onUpdate`
+- `onUpdatePost`
+- `onBeatHit`
+- `onStepHit`
+- `goodNoteHit`
+- `opponentNoteHit`
+- `noteMiss`
+- `onEvent`
+- `setProperty`
+- `getProperty`
+- `setPropertyFromClass`
+- `doTweenX`
+- `doTweenY`
+- `doTweenAlpha`
+- `runTimer`
+- `triggerEvent`
+- `cameraFlash`
+- `cameraShake`
+
+These are examples of Psych Engine functionality, not an assumption that every callback or API has an unchanged signature in version 1.0.4.
+
+Check the actual scripting implementation and official templates before changing callback signatures.
+
+### Lua Runtime and Android Compatibility
+
+Verify that the exact Android target build supports the Lua runtime and its native dependencies.
+
+- Check `LUA_ALLOWED` and the actual compilation conditions.
+- Check the target LuaJIT/linc_luajit implementation if Lua is enabled.
+- Verify that all required native libraries are available for the Android target architectures.
+- Do not disable Lua support or remove Lua scripts merely to make the build pass without identifying the consequences.
+- Do not introduce a different Lua runtime without necessity and explicit approval.
+
+If an original Lua feature is unavailable on Android, report the exact limitation and preserve the desktop behavior.
+
+## 4.3 Shader Integration and Camera Filters
+
+Inspect all shader-related scripts, including `shaders.lua` and any other files that create or attach shaders.
+
+Requirements:
+
+- Preserve original shader names and parameters.
+- Preserve original uniform names, types, values, and update timing.
+- Preserve the distinction between `camGame`, `camHUD`, and any other original cameras.
+- Preserve filter ordering when multiple filters are used.
+- Preserve original behavior when shaders are added, removed, updated, or reset.
+- Update obsolete shader-binding code only when required by the actual target engine.
+
+Use `openfl.filters.ShaderFilter` only when appropriate for the target implementation.
+
+Do not assume that `setFilters`, `addFilter`, `clearFilters`, or direct camera filter assignment are interchangeable. Verify the exact Flixel and OpenFL versions and the actual camera API.
+
+Also distinguish between:
+
+- Camera-level shader filters.
+- Sprite-level runtime shaders.
+- Engine-provided shader functions.
+- Lua-to-Haxe shader access.
+- Uniform updates.
+
+Do not replace one shader mechanism with another unless necessary for compatibility.
+
+## 4.4 Obsolete Camera Scripts
+
+Inspect `zCameraFix.lua` and obsolete Psych Engine 0.6.3 matrix-manipulation camera scripts.
+
+Do not execute camera hacks that demonstrably cause crashes or conflict with Psych Engine 1.0.4's native camera handling.
+
+However:
+
+- Inspect their functionality before disabling them.
+- Identify any scripts that depend on their variables, callbacks, or camera modifications.
+- Preserve required zoom, camera targeting, positioning, shake, and other visual behavior.
+- Reproduce only the necessary functionality using verified native camera APIs.
+- Do not delete unrelated camera effects or scripts.
+- Report any removed or disabled behavior and explain why.
+
+## 4.5 Charts and Song Data (`songs/`, `data/`)
+
+Preserve the original charts and song data.
+
+Requirements:
+
+- Preserve every note.
+- Preserve every sustain note and its duration.
+- Preserve note lanes and ownership.
+- Preserve note type names.
+- Preserve BPM values and BPM changes.
+- Preserve section timing and length.
+- Preserve scroll speed.
+- Preserve event placements and exact timestamps.
+- Preserve song metadata, difficulties, and all other original chart properties.
+
+Do not rewrite chart files unnecessarily.
+
+If Psych Engine 1.0.4 still supports the original JSON format, keep the original chart files unchanged.
+
+If conversion is necessary:
+
+1. Inspect the original chart structure.
+2. Inspect the exact target chart parser and expected format.
+3. Map every source field to its correct target field.
+4. Preserve all original data and timing values.
+5. Compare the original and converted data.
+6. Report any missing, unsupported, or changed properties.
+
+Verify note counts, sustain durations, event counts, BPM changes, section data, and timing values.
+
+Do not consider a chart successfully migrated merely because the JSON file loads.
+
+## 4.6 Custom Events and Custom Note Types
+
+Migrate all custom events and note types to the structure expected by Psych Engine 1.0.4.
+
+Requirements:
+
+- Preserve event and note type identifiers.
+- Preserve original parameters and default values.
+- Preserve event timing and execution order.
+- Preserve health changes, visual effects, animations, camera behavior, and note interactions.
+- Update hooks and function signatures only when required.
+- Verify event registration and note type recognition.
+- Ensure that existing charts continue to invoke the correct custom behaviors.
+
+Do not replace custom event logic with unrelated built-in functionality.
+
+## 4.7 Character Data (`characters/`)
+
+Preserve original character definitions and animation behavior.
+
+Keep the following identical wherever supported:
+
+- Character names and identifiers.
+- Animation names.
+- Animation prefixes and frame indices.
+- Frame rates.
+- Animation loop settings.
+- Animation offsets.
+- Sprite scale and positioning.
+- Health icon references.
+- Camera positions and offsets.
+- Flip settings.
+- Character-specific properties.
+- Sprite atlas and XML references.
+
+Do not rewrite character JSON files merely because the target engine has a newer version.
+
+First verify whether Psych Engine 1.0.4 still supports the original character JSON structure. Update only fields or structures that demonstrably require changes.
+
+## 4.8 Stages, Dialogue, and Other Assets
+
+For stage files, dialogue, images, sound files, animations, and other supporting assets:
+
+- Preserve original asset names and references.
+- Preserve positions, scales, layers, animation timing, and camera assignments.
+- Preserve original audio files and audio references.
+- Update incompatible definitions only when required.
+- Verify that referenced assets actually exist.
+- Preserve the original visual composition.
+
+Do not invent missing assets, replace files with placeholders, or rename assets unnecessarily.
+
+---
+
+# 5. Windows, Android, and GitHub Actions
+
+## 5.1 Windows
+
+Verify:
+
+- Psych Engine 1.0.4 compatibility.
+- Haxe 4.3.7 compatibility.
+- Haxelib dependencies.
+- Lua and HScript execution.
+- Shader compilation and rendering.
+- Asset loading.
+- Audio playback.
+- Mod discovery and loading.
+- Custom event and note type behavior.
+
+## 5.2 Android
+
+Treat Android as a separate compatibility target.
+
+Verify:
+
+- The exact Android-enabled Psych Engine 1.0.4 repository or fork.
+- Haxe and Lime Android build compatibility.
+- Native library compatibility.
+- Required Android architectures.
+- Lua runtime and native dependency support.
+- Shader and OpenGL ES compatibility.
+- File access and asset loading.
+- Audio playback.
+- Camera and rendering behavior.
+- Memory usage and performance.
+- Mod packaging and discovery.
+- Platform-specific API restrictions.
+
+Do not assume that desktop compatibility guarantees Android compatibility.
+
+Do not introduce desktop-only APIs into code shared with Android.
+
+If a feature cannot work on Android through the current engine implementation, identify the exact limitation and provide the smallest compatible solution without changing its original intended behavior.
+
+## 5.3 Haxe 4.3.7 and Dependencies
+
+Keep Haxe 4.3.7 as the requested target.
+
+Before modifying dependency versions:
+
+- Check compatibility with Haxe 4.3.7.
+- Inspect existing Haxelib setup scripts.
+- Inspect `Project.xml` and build configurations.
+- Identify dependency conflicts.
+- Preserve pinned dependency versions unless a specific incompatibility requires a change.
+
+Do not silently downgrade Haxe or upgrade unrelated libraries.
+
+If a dependency prevents the project from building, identify the exact error and propose the smallest necessary correction.
+
+## 5.4 GitHub Actions
+
+When workflow files are supplied, inspect and update them as necessary.
+
+Requirements:
+
+- Use Haxe 4.3.7.
+- Install the correct dependencies.
+- Configure Windows and Android build environments correctly.
+- Use valid build commands for the target engine.
+- Preserve existing workflow behavior wherever possible.
+- Configure the required Android SDK, NDK, and JDK versions based on the actual target dependencies.
+- Ensure build artifacts are uploaded from the correct locations.
+- Report workflow failures and unsupported targets accurately.
+
+Do not claim that a GitHub Actions build passed unless it was actually executed successfully.
+
+---
+
+# 6. Project-Wide File and Dependency Tracking
+
+Because files will arrive individually or in small batches, maintain a consistent project-wide migration record.
+
+For every supplied file:
+
+1. Record its original filename and source path.
+2. Record its exact target filename and destination path.
+3. Identify its purpose.
+4. Identify its engine and script dependencies.
+5. Identify related files, callbacks, events, assets, and shaders.
+6. Check whether those dependencies have already been migrated.
+7. Keep shared implementations and naming consistent.
+8. Update the migration record after processing.
+
+Do not treat every file as an independent project.
+
+If a file depends on a missing file:
+
+- Complete the parts that can be migrated safely.
+- Identify the missing dependency.
+- Do not invent its code or behavior.
+- Mark the integration as pending.
+- Revisit the file when the missing dependency is supplied.
+
+Do not silently overwrite previous decisions or create conflicting implementations.
+
+### Batch Migration Summary
+
+After processing each batch, provide an updated migration summary containing:
+
+- Files received in the current batch.
+- Files successfully processed.
+- Files left unchanged because they are already compatible.
+- Files requiring further work.
+- Missing dependencies.
+- Cross-file references that still need integration.
+- Unresolved compatibility issues.
+- Any changes to previous migration decisions, with an explanation.
+
+Preserve previous migration decisions and avoid contradictory changes in later batches.
+
+---
+
+# 7. Mandatory Output Format for Every File
+
+Respond in Arabic for every supplied file.
+
+Use the following structure:
+
+### A. File Identification
+
+- Original filename:
+- Original source path:
+- Target filename:
+- Exact target path inside the Psych Engine 1.0.4 mod structure:
+- File type:
+
+Do not guess source or destination paths. Verify them using the supplied project structure and target engine conventions.
+
+### B. Compatibility Analysis
+
+Briefly identify:
+
+- Original functionality.
+- Psych Engine 0.6.3 dependencies.
+- Psych Engine 1.0.4 compatibility issues.
+- Related files and dependencies.
+- Any unresolved technical limitations.
+
+### C. Complete Updated File
+
+Provide the **entire updated file**, ready to copy, with its correct filename and extension.
+
+Requirements:
+
+- Complete, clean, copy-ready code.
+- Correct Psych Engine 1.0.4 syntax and APIs.
+- Preserve original values and behavior.
+- Include all required imports and declarations.
+- Do not replace implementation with `...`, `TODO`, or omitted code.
+- Do not silently truncate large files.
+
+For very large text files, divide the complete file into clearly numbered consecutive parts without omitting any content.
+
+For binary assets, preserve the original file and provide the exact target path and any required conversion instructions. Do not fabricate textual replacements.
+
+If no changes are necessary, explicitly state that the original file is already compatible and should remain unchanged.
+
+### D. Necessary Compatibility Changes
+
+List only actual compatibility changes.
+
+For each change, state:
+
+- What changed:
+- Why it changed:
+- Whether original behavior was preserved:
+- Whether the change was tested:
+
+Do not list unrelated improvements or optional redesigns.
+
+### E. Verification Status
+
+Use one of these exact statuses:
+
+- `Converted – Not Yet Tested`
+- `Converted – Verified by Source Inspection`
+- `Build Tested Successfully`
+- `Runtime Tested Successfully`
+- `Pending – Missing Dependency`
+- `Blocked – Target Engine Limitation`
+- `Unchanged – Already Compatible`
+
+Never report a stronger verification status than the checks actually performed.
+
+---
+
+# 8. Project-Wide Validation and Final Deliverables
+
+When enough files have been supplied, perform consistency checks across the migrated project.
+
+Verify:
+
+- Missing script references.
+- Missing asset paths.
+- Duplicate or conflicting event identifiers.
+- Missing custom note type registrations.
+- Invalid character animation references.
+- Missing shader files and uniforms.
+- Broken chart events.
+- Unsupported Psych Engine API calls.
+- Incorrect callback signatures.
+- Invalid Lua or HScript syntax.
+- Accidental changes to numerical values or timings.
+- Incompatible native dependencies.
+- Android-specific compatibility.
+- Build configuration and workflow consistency.
+
+Where possible, compare original files with their migrated versions to detect unintended changes.
+
+Static inspection, successful compilation, and successful runtime testing must be reported separately.
+
+After all files have been supplied and migrated, provide the following final deliverables:
+
+1. A complete list of migrated files and their exact destination paths.
+2. A list of files that were already compatible and left unchanged.
+3. A list of necessary compatibility changes.
+4. A list of shared helpers or compatibility files created.
+5. A list of unresolved issues and missing dependencies.
+6. A summary of chart migration and data verification.
+7. A summary of Lua/HScript compatibility.
+8. A summary of custom event and note type migration.
+9. A summary of character and stage migration.
+10. A summary of shader compatibility.
+11. Windows build verification results.
+12. Android build verification results.
+13. GitHub Actions verification results.
+14. A list of original features that could not be preserved exactly, including the technical reasons.
+
+Do not declare the migration complete until the required files, dependencies, and tests have been checked.
+
+---
+
+# 9. Final Instructions
+
+**Accuracy and preservation of original behavior are more important than speed or unnecessary modernization.**
+
+- Analyze the actual supplied files.
+- Use the exact Psych Engine 1.0.4 implementation as the compatibility reference.
+- Preserve original Lua and HScript languages unless a verified incompatibility requires otherwise.
+- Preserve original shader mathematics and gameplay data.
+- Avoid unnecessary modifications.
+- Do not fabricate missing code, assets, or APIs.
+- Maintain a consistent record of files and dependencies across messages.
+- Explain technical decisions and limitations in Arabic.
+- Provide complete updated files ready to copy into the correct mod directory.
+- Never claim successful builds or runtime behavior without actual verification.
+
+I will begin sending the project files individually or in small batches. Process each batch carefully and integrate it into the ongoing migration.
