@@ -28,7 +28,7 @@ class PlusFlxMacro
 		{
 			fields.push({
 				name: "getCamerasLegacy",
-				access: [APublic],
+				access: [APublic, AOverride],
 				kind: FFun({
 					args: [],
 					ret: macro :Array<flixel.FlxCamera>,
