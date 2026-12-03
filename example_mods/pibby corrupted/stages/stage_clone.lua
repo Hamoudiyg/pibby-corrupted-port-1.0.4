@@ -1,30 +1,24 @@
 function onCreate()
 	local dir = 'backgrounds/bfbg/'
 
-	-- الخلفية الرئيسية الجديدة (fnf.png)
-	makeLuaSprite('fnfBg', dir..'fnf', -650, -350)
-	setScrollFactor('fnfBg', 0.85, 0.85)
-	scaleObject('fnfBg', 1.0, 1.0)
-	addLuaSprite('fnfBg', false)
-
 	-- background shit
-	makeLuaSprite('stageback', 'stageback', -600, -300)
+	makeLuaSprite('stageback', dir..'stageback', -600, -300)
 	setScrollFactor('stageback', 0.9, 0.9)
 
-	makeLuaSprite('stagefront', 'stagefront', -650, 600)
+	makeLuaSprite('stagefront', dir..'stagefront', -650, 600)
 	setScrollFactor('stagefront', 0.9, 0.9)
 	scaleObject('stagefront', 1.1, 1.1)
 
-	makeLuaSprite('stagelight_left', 'stage_light', -125, -100)
+	makeLuaSprite('stagelight_left', dir..'stage_light', -125, -100)
 	setScrollFactor('stagelight_left', 0.9, 0.9)
 	scaleObject('stagelight_left', 1.1, 1.1)
 
-	makeLuaSprite('stagelight_right', 'stage_light', 1225, -100)
+	makeLuaSprite('stagelight_right', dir..'stage_light', 1225, -100)
 	setScrollFactor('stagelight_right', 0.9, 0.9)
 	scaleObject('stagelight_right', 1.1, 1.1)
-	setProperty('stagelight_right.flipX', true)
+	setProperty('stagelight_right.flipX', true) --mirror sprite horizontally
 
-	makeLuaSprite('stagecurtains', 'stagecurtains', -305, -300)
+	makeLuaSprite('stagecurtains', dir..'stagecurtains', -305, -300)
 	setScrollFactor('stagecurtains', 1.3, 1.3)
 	scaleObject('stagecurtains', 0.9, 0.9)
 
@@ -34,7 +28,8 @@ function onCreate()
 	addLuaSprite('stagelight_right', false)
 	addLuaSprite('stagecurtains', false)
 
-	-- pibby corrupted stuff
+
+	------------pibby corrupted stuff--------------
 	makeAnimatedLuaSprite('bottomFloor', dir..'bottomFloor', -230, 500)
 	addAnimationByPrefix('bottomFloor', 'Idle', 'Idle', 20, true)
 	addAnimationByPrefix('bottomFloor', 'Spreading', 'Spreading', 20, true)
@@ -48,6 +43,7 @@ function onCreate()
 	setScrollFactor('leftCorner', 0.9, 0.9)
 	addLuaSprite('leftCorner', false)
 
+
 	makeAnimatedLuaSprite('rightCorner', dir..'rightCorner', 800, 100)
 	addAnimationByPrefix('rightCorner', 'Idle', 'Idle', 20, true)
 	addAnimationByPrefix('rightCorner', 'Spreading', 'Spreading', 20, true)
@@ -59,10 +55,11 @@ function onCreate()
 	setProperty('Light.scale.x', 1.4)
 	setProperty('Light.antialiasing', true)
 	setProperty('Light.alpha', 0.375)
+
 	setBlendMode('Light', 'add')
 	setProperty('Light.visible', false)
 	updateHitbox('Light')
 	addLuaSprite('Light', false)
 
-	close(true)
+	close(true) --For performance reasons, close this script once the stage is fully loaded, as this script won't be used anymore after loading the stage
 end
