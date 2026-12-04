@@ -40,6 +40,8 @@ class FreeplayState extends MusicBeatState
 
 	private static var lastDifficultyName:String = Difficulty.getDefault();
 
+	var coolBlackThing:FlxSprite;
+	var pibbyRankIcon:FlxSprite;
 	var scoreBG:FlxSprite;
 	var scoreText:FlxText;
 	var diffText:FlxText;
@@ -53,7 +55,8 @@ class FreeplayState extends MusicBeatState
 
 	private var iconArray:Array<HealthIcon> = [];
 
-	var bg:FlxSprite;
+	var skyBg:FlxSprite;
+	var fpFgSprite:FlxSprite;
 	var intendedColor:Int;
 
 	var missingTextBG:FlxSprite;
@@ -77,7 +80,6 @@ class FreeplayState extends MusicBeatState
 		WeekData.reloadWeekFiles(false);
 
 		#if DISCORD_ALLOWED
-		// Updating Discord Rich Presence
 		DiscordClient.changePresence(Language.getPhrase('freeplay.presence', 'In the Menus'), null);
 		#end
 
@@ -123,10 +125,29 @@ class FreeplayState extends MusicBeatState
 		}
 		Mods.loadTopMod();
 
-		bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
-		bg.antialiasing = ClientPrefs.data.antialiasing;
-		add(bg);
-		bg.screenCenter();
+		skyBg = new FlxSprite(0, 0);
+		var skyGraphic = Paths.image('sky');
+		if (skyGraphic != null)
+			skyBg.loadGraphic(skyGraphic);
+		else
+			skyBg.makeGraphic(FlxG.width, FlxG.height, 0xFF7EC8E3);
+		skyBg.setGraphicSize(FlxG.width, FlxG.height);
+		skyBg.updateHitbox();
+		skyBg.scrollFactor.set();
+		skyBg.antialiasing = ClientPrefs.data.antialiasing;
+		add(skyBg);
+
+		fpFgSprite = new FlxSprite(0, 0);
+		var fgGraphic = Paths.image('fpFG');
+		if (fgGraphic != null)
+			fpFgSprite.loadGraphic(fgGraphic);
+		else
+			fpFgSprite.makeGraphic(FlxG.width, FlxG.height, 0xFF1A4D3E);
+		fpFgSprite.setGraphicSize(FlxG.width, FlxG.height);
+		fpFgSprite.updateHitbox();
+		fpFgSprite.scrollFactor.set();
+		fpFgSprite.antialiasing = ClientPrefs.data.antialiasing;
+		add(fpFgSprite);
 
 		grpSongs = new FlxTypedGroup<Alphabet>();
 		add(grpSongs);
@@ -153,18 +174,57 @@ class FreeplayState extends MusicBeatState
 
 		WeekData.setDirectoryFromWeek();
 
-		scoreText = new FlxText(FlxG.width * 0.7, 5, 0, "", 32);
-		scoreText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, RIGHT);
+		coolBlackThing = new FlxSprite(0, 0);
+		var blackThingGraphic = Paths.image('coolBlackThing');
+		if (blackThingGraphic != null)
+			coolBlackThing.loadGraphic(blackThingGraphic);
+		else
+			coolBlackThing.makeGraphic(460, 150, 0xFF2B2B2B);
+		coolBlackThing.setGraphicSize(Std.int(FlxG.width * 0.42), Std.int(FlxG.height * 0.24));
+		coolBlackThing.updateHitbox();
+		coolBlackThing.x = FlxG.width - coolBlackThing.width;
+		coolBlackThing.y = 0;
+		coolBlackThing.scrollFactor.set();
+		coolBlackThing.antialiasing = ClientPrefs.data.antialiasing;
+		add(coolBlackThing);
 
-		scoreBG = new FlxSprite(scoreText.x - 6, 0).makeGraphic(1, 66, 0xFF000000);
-		scoreBG.alpha = 0.6;
+		scoreBG = new FlxSprite(coolBlackThing.x, 0).makeGraphic(1, 1, 0x00000000);
+		scoreBG.visible = false;
 		add(scoreBG);
 
-		diffText = new FlxText(scoreText.x, scoreText.y + 36, 0, "", 24);
-		diffText.font = scoreText.font;
+		scoreText = new FlxText(coolBlackThing.x + 70, 14, FlxG.width - (coolBlackThing.x + 86), "", 26);
+		scoreText.setFormat(Paths.font("vcr.ttf"), 26, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, 0xFF000000);
+		scoreText.borderSize = 2;
+		scoreText.scrollFactor.set();
+		add(scoreText);
+
+		diffText = new FlxText(coolBlackThing.x + 70, 46, FlxG.width - (coolBlackThing.x + 86), "", 22);
+		diffText.setFormat(Paths.font("vcr.ttf"), 22, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, 0xFF000000);
+		diffText.borderSize = 2;
+		diffText.scrollFactor.set();
 		add(diffText);
 
-		add(scoreText);
+		pibbyRankIcon = new FlxSprite(FlxG.width - 190, coolBlackThing.y + coolBlackThing.height + 12);
+		var pibbyFrames = Paths.getSparrowAtlas('pibbyIcons');
+		if (pibbyFrames != null)
+		{
+			pibbyRankIcon.frames = pibbyFrames;
+			pibbyRankIcon.animation.addByPrefix('default', 'default', 24, true);
+			pibbyRankIcon.animation.addByPrefix('low', 'lowAccuracy', 24, true);
+			pibbyRankIcon.animation.addByPrefix('mid', 'midAccuracy', 24, true);
+			pibbyRankIcon.animation.addByPrefix('good', 'goodAccuracy', 24, true);
+			pibbyRankIcon.animation.addByPrefix('great', 'greatAccuracy', 24, true);
+			pibbyRankIcon.animation.play('default');
+		}
+		else
+		{
+			pibbyRankIcon.makeGraphic(120, 90, 0xFF88CCFF);
+		}
+		pibbyRankIcon.setGraphicSize(Std.int(pibbyRankIcon.width * 1.15), Std.int(pibbyRankIcon.height * 1.15));
+		pibbyRankIcon.updateHitbox();
+		pibbyRankIcon.scrollFactor.set();
+		pibbyRankIcon.antialiasing = ClientPrefs.data.antialiasing;
+		add(pibbyRankIcon);
 
 		missingTextBG = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		missingTextBG.alpha = 0.6;
@@ -179,8 +239,8 @@ class FreeplayState extends MusicBeatState
 
 		if (curSelected >= songs.length)
 			curSelected = 0;
-		bg.color = songs[curSelected].color;
-		intendedColor = bg.color;
+		skyBg.color = songs[curSelected].color;
+		intendedColor = skyBg.color;
 		lerpSelected = curSelected;
 
 		curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
@@ -206,7 +266,7 @@ class FreeplayState extends MusicBeatState
 
 		var padding:Int = 8;
 		bottomBG = new FlxSprite(0, 0).makeGraphic(FlxG.width, Std.int(bottomText.height + padding), 0xFF000000);
-		bottomBG.alpha = 0.6;
+		bottomBG.alpha = 0.72;
 		bottomBG.y = FlxG.height - bottomBG.height;
 		bottomText.y = bottomBG.y + (bottomBG.height - bottomText.height) / 2;
 		add(bottomBG);
@@ -217,6 +277,7 @@ class FreeplayState extends MusicBeatState
 
 		changeSelection();
 		updateTexts();
+		updatePibbyRankIcon();
 
 		addTouchPad('LEFT_FULL', 'A_B_C_X_Y_Z');
 		addTouchPadCamera();
@@ -228,6 +289,29 @@ class FreeplayState extends MusicBeatState
 		#if (MODS_ALLOWED && sys && !mobile)
 		FlxG.stage.window.onDropFile.add(onDropFile);
 		#end
+	}
+
+	function updatePibbyRankIcon():Void
+	{
+		if (pibbyRankIcon == null || pibbyRankIcon.animation == null)
+			return;
+
+		var accPercent:Float = intendedRating * 100;
+		var animName:String = 'default';
+
+		if (intendedScore <= 0 && accPercent <= 0)
+			animName = 'default';
+		else if (accPercent >= 90)
+			animName = 'great';
+		else if (accPercent >= 75)
+			animName = 'good';
+		else if (accPercent >= 60)
+			animName = 'mid';
+		else
+			animName = 'low';
+
+		if (pibbyRankIcon.animation.getByName(animName) != null)
+			pibbyRankIcon.animation.play(animName);
 	}
 
 	override function closeSubState()
@@ -297,7 +381,6 @@ class FreeplayState extends MusicBeatState
 		if (Math.abs(lerpRating - intendedRating) <= 0.01)
 			lerpRating = intendedRating;
 
-
 		var shiftMult:Int = 1;
 		if ((FlxG.keys.pressed.SHIFT || touchPad.buttonZ.justPressed) && !player.playingMusic)
 			shiftMult = 3;
@@ -312,8 +395,8 @@ class FreeplayState extends MusicBeatState
 			}
 			#end
 
-			scoreText.text = Language.getPhrase('freeplay.score.personal_best', 'PERSONAL BEST: {1} ({2})',
-				[lerpScore, AccuracyTools.format(lerpRating)]);
+			scoreText.text = "BEST SCORE: " + lerpScore;
+			diffText.text = "ACCURACY: (" + AccuracyTools.format(lerpRating) + ")";
 			positionHighscore();
 
 			if (songs.length > 1)
@@ -546,7 +629,7 @@ class FreeplayState extends MusicBeatState
 
 		if (report.hasErrors)
 		{
-			PlayState.SONG = null; // Never leak the previously selected chart into PlayState.
+			PlayState.SONG = null;
 			missingText.text = report.displayText();
 			missingText.screenCenter(Y);
 			missingText.visible = true;
@@ -602,12 +685,7 @@ class FreeplayState extends MusicBeatState
 		#end
 
 		lastDifficultyName = Difficulty.getString(curDifficulty, false);
-		var displayDiff:String = Difficulty.getString(curDifficulty);
-		if (Difficulty.list.length > 1)
-			diffText.text = '< ' + displayDiff.toUpperCase() + ' >';
-		else
-			diffText.text = displayDiff.toUpperCase();
-
+		updatePibbyRankIcon();
 		positionHighscore();
 		missingText.visible = false;
 		missingTextBG.visible = false;
@@ -636,8 +714,8 @@ class FreeplayState extends MusicBeatState
 		if (newColor != intendedColor)
 		{
 			intendedColor = newColor;
-			FlxTween.cancelTweensOf(bg);
-			FlxTween.color(bg, 1, bg.color, intendedColor);
+			FlxTween.cancelTweensOf(skyBg);
+			FlxTween.color(skyBg, 0.65, skyBg.color, intendedColor);
 		}
 
 		for (num => item in grpSongs.members)
@@ -676,11 +754,24 @@ class FreeplayState extends MusicBeatState
 
 	private function positionHighscore()
 	{
-		scoreText.x = FlxG.width - scoreText.width - 6;
-		scoreBG.scale.x = FlxG.width - scoreText.x + 6;
-		scoreBG.x = FlxG.width - (scoreBG.scale.x / 2);
-		diffText.x = Std.int(scoreBG.x + (scoreBG.width / 2));
-		diffText.x -= diffText.width / 2;
+		if (coolBlackThing != null)
+		{
+			coolBlackThing.x = FlxG.width - coolBlackThing.width;
+			coolBlackThing.y = 0;
+			var panelLeft:Float = coolBlackThing.x + 68;
+			var panelWidth:Float = Math.max(FlxG.width - panelLeft - 14, 180);
+			scoreText.x = panelLeft;
+			scoreText.fieldWidth = panelWidth;
+			scoreText.y = 14;
+			diffText.x = panelLeft;
+			diffText.fieldWidth = panelWidth;
+			diffText.y = scoreText.y + scoreText.height + 4;
+		}
+		if (pibbyRankIcon != null && coolBlackThing != null)
+		{
+			pibbyRankIcon.x = FlxG.width - pibbyRankIcon.width - 28;
+			pibbyRankIcon.y = coolBlackThing.y + coolBlackThing.height + 10;
+		}
 	}
 
 	var _drawDistance:Int = 4;
@@ -797,4 +888,3 @@ class SongMetadataPsych
 			this.folder = '';
 	}
 }
-

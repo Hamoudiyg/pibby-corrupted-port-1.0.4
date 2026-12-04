@@ -7,6 +7,9 @@ import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxFrame;
 import flixel.group.FlxGroup;
 import flixel.input.gamepad.FlxGamepad;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
 import objects.VideoSprite;
 import openfl.utils.AssetType;
 import shaders.ColorSwap;
@@ -71,12 +74,13 @@ class TitleState extends MusicBeatState
 	var introVideo:VideoSprite;
 	var waitingForIntroVideo:Bool = false;
 
+	// مسارات أصول شاشة العنوان الخاصة بـ Pibby Corrupted
+	static inline final INTERFERENCE_ATLAS:String = 'menus/titlescreen/menuInterference';
+	static inline final LOGO_ATLAS:String = 'menus/titlescreen/logobumpin';
+
 	override public function create():Void
 	{
 		#if MODS_ALLOWED
-		// TitleState can be reached after the mod browser, a reset or a launcher.
-		// Resolve its asset context here instead of depending on the previous
-		// state having done it in the correct order.
 		Mods.loadTopMod();
 		var modContext:String = Mods.currentModDirectory + '|' + Mods.getGlobalMods().join('|');
 		if (loadedModContext != modContext)
@@ -145,7 +149,7 @@ class TitleState extends MusicBeatState
 		#else
 		if (FlxG.save.data.flashing == null && !FlashingState.leftState)
 		{
-			controls.isInSubstate = false; // idfk what's wrong
+			controls.isInSubstate = false;
 			FlxTransitionableState.skipNextTransIn = true;
 			FlxTransitionableState.skipNextTransOut = true;
 			MusicBeatState.switchState(backend.ScriptableState.tryCreate('FlashingState', new FlashingState()));
@@ -203,15 +207,13 @@ class TitleState extends MusicBeatState
 		introVideo = null;
 		if (video != null)
 		{
-			// VideoSprite owns the media teardown after it calls this callback.
-			// Destroying it here races the skip/end callback and can leave hxvlc
-			// trying to build a frame from an already disposed bitmap.
 			remove(video, false);
 		}
 		startIntro();
 	}
 	#end
 
+	var interferenceBg:FlxSprite;
 	var logoBl:FlxSprite;
 	var gfDance:FlxSprite;
 	var danceLeft:Bool = false;
@@ -238,58 +240,79 @@ class TitleState extends MusicBeatState
 		#if TITLE_SCREEN_EASTER_EGG easterEggData(); #end
 		Conductor.bpm = musicBPM;
 
-		logoBl = new FlxSprite(logoPosition.x, logoPosition.y);
-		logoBl.frames = Paths.getSparrowAtlas('logoBumpin');
+		// الخلفية المتحركة للتشويش (menuInterference -> thing) مغطية كامل الشاشة
+		interferenceBg = new FlxSprite(0, 0);
+		interferenceBg.frames = Paths.getSparrowAtlas(INTERFERENCE_ATLAS);
+		if (interferenceBg.frames != null)
+		{
+			interferenceBg.animation.addByPrefix('static', 'thing', 24, true);
+			interferenceBg.animation.play('static');
+		}
+		else
+		{
+			interferenceBg.makeGraphic(1, 1, FlxColor.BLACK);
+		}
+		interferenceBg.setGraphicSize(FlxG.width, FlxG.height);
+		interferenceBg.updateHitbox();
+		interferenceBg.antialiasing = ClientPrefs.data.antialiasing;
+
+		// شعار PIBBY CORRUPTED (logobumpin -> logo bumpin) بنفس حجم وموضع الصورة تماماً
+		logoBl = new FlxSprite(0, 0);
+		logoBl.frames = Paths.getSparrowAtlas(LOGO_ATLAS);
 		logoBl.antialiasing = ClientPrefs.data.antialiasing;
-
-		logoBl.animation.addByPrefix('bump', 'logo bumpin', 24, false);
-		logoBl.animation.play('bump');
+		if (logoBl.frames != null)
+		{
+			logoBl.animation.addByPrefix('bump', 'logo bumpin', 24, false);
+			logoBl.animation.play('bump');
+		}
+		logoBl.setGraphicSize(Std.int(logoBl.width * 0.78));
 		logoBl.updateHitbox();
+		logoBl.screenCenter(X);
+		logoBl.y = (FlxG.height - logoBl.height) * 0.30;
 
+		// إبقاء gfDance مخفياً لاستبدال قوائم FNF بالكامل بواجهة Pibby Corrupted
 		gfDance = new FlxSprite(gfPosition.x, gfPosition.y);
-		gfDance.antialiasing = ClientPrefs.data.antialiasing;
+		gfDance.visible = false;
+		gfDance.active = false;
 
 		if (ClientPrefs.data.shaders)
 		{
 			swagShader = new ColorSwap();
-			gfDance.shader = swagShader.shader;
 			logoBl.shader = swagShader.shader;
-		}
-
-		gfDance.frames = Paths.getSparrowAtlas(characterImage);
-		if (!useIdle)
-		{
-			gfDance.animation.addByIndices('danceLeft', animationName, danceLeftFrames, "", 24, false);
-			gfDance.animation.addByIndices('danceRight', animationName, danceRightFrames, "", 24, false);
-			gfDance.animation.play('danceRight');
-		}
-		else
-		{
-			gfDance.animation.addByPrefix('idle', animationName, 24, false);
-			gfDance.animation.play('idle');
+			interferenceBg.shader = swagShader.shader;
 		}
 
 		var animFrames:Array<FlxFrame> = [];
-		titleText = new FlxSprite(enterPosition.x, enterPosition.y);
+		titleText = new FlxSprite(0, 0);
 		titleText.frames = Paths.getSparrowAtlas('titleEnter');
-		@:privateAccess
+		if (titleText.frames != null)
 		{
-			titleText.animation.findByPrefix(animFrames, "ENTER IDLE");
-			titleText.animation.findByPrefix(animFrames, "ENTER FREEZE");
-		}
+			@:privateAccess
+			{
+				titleText.animation.findByPrefix(animFrames, "ENTER IDLE");
+				titleText.animation.findByPrefix(animFrames, "ENTER FREEZE");
+			}
 
-		if (newTitle = animFrames.length > 0)
-		{
-			titleText.animation.addByPrefix('idle', "ENTER IDLE", 24);
-			titleText.animation.addByPrefix('press', ClientPrefs.data.flashing ? "ENTER PRESSED" : "ENTER FREEZE", 24);
+			if (newTitle = animFrames.length > 0)
+			{
+				titleText.animation.addByPrefix('idle', "ENTER IDLE", 24);
+				titleText.animation.addByPrefix('press', ClientPrefs.data.flashing ? "ENTER PRESSED" : "ENTER FREEZE", 24);
+			}
+			else
+			{
+				titleText.animation.addByPrefix('idle', "Press Enter to Begin", 24);
+				titleText.animation.addByPrefix('press', "ENTER PRESSED", 24);
+			}
+			titleText.animation.play('idle');
 		}
 		else
 		{
-			titleText.animation.addByPrefix('idle', "Press Enter to Begin", 24);
-			titleText.animation.addByPrefix('press', "ENTER PRESSED", 24);
+			titleText.makeGraphic(1, 1, FlxColor.TRANSPARENT);
 		}
-		titleText.animation.play('idle');
 		titleText.updateHitbox();
+		titleText.screenCenter(X);
+		titleText.y = FlxG.height - titleText.height - 42;
+		titleText.antialiasing = ClientPrefs.data.antialiasing;
 
 		blackScreen = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
 		blackScreen.scale.set(FlxG.width, FlxG.height);
@@ -306,8 +329,6 @@ class TitleState extends MusicBeatState
 			ngSpr.loadGraphic(newgroundsLogo);
 		else
 		{
-			// A disabled mod can leave a stale asset cache during the restart.
-			// The intro must remain runnable even if the optional logo was evicted.
 			trace('[WARN] Missing newgrounds_logo; continuing title intro without it.');
 			ngSpr.makeGraphic(1, 1, FlxColor.TRANSPARENT);
 		}
@@ -317,9 +338,10 @@ class TitleState extends MusicBeatState
 		ngSpr.screenCenter(X);
 		ngSpr.antialiasing = ClientPrefs.data.antialiasing;
 
+		add(interferenceBg);
 		add(gfDance);
-		add(logoBl); // FNF Logo
-		add(titleText); // "Press Enter to Begin" text
+		add(logoBl);
+		add(titleText);
 		add(credGroup);
 		add(ngSpr);
 
@@ -328,10 +350,8 @@ class TitleState extends MusicBeatState
 		else
 		{
 			initialized = true;
-			forceShowIntro = false; // Resetear después de usarla
+			forceShowIntro = false;
 		}
-
-		// credGroup.add(credTextShit);
 	}
 
 	// JSON data
@@ -359,72 +379,18 @@ class TitleState extends MusicBeatState
 				try
 				{
 					var titleJSON:TitleData = jsonmod.Json.parse(titleRaw);
-					gfPosition.set(titleJSON.gfx, titleJSON.gfy);
-					logoPosition.set(titleJSON.titlex, titleJSON.titley);
-					enterPosition.set(titleJSON.startx, titleJSON.starty);
-					musicBPM = titleJSON.bpm;
-
-					if (titleJSON.animation != null && titleJSON.animation.length > 0)
-						animationName = titleJSON.animation;
-					if (titleJSON.dance_left != null && titleJSON.dance_left.length > 0)
-						danceLeftFrames = titleJSON.dance_left;
-					if (titleJSON.dance_right != null && titleJSON.dance_right.length > 0)
-						danceRightFrames = titleJSON.dance_right;
-					useIdle = (titleJSON.idle == true);
-
-					if (titleJSON.backgroundSprite != null && StringTools.trim(titleJSON.backgroundSprite).length > 0)
-					{
-						var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image(titleJSON.backgroundSprite));
-						bg.antialiasing = ClientPrefs.data.antialiasing;
-						add(bg);
-					}
+					if (titleJSON.bpm > 0)
+						musicBPM = titleJSON.bpm;
 				}
 				catch (e:Dynamic)
 				{
 					trace('[WARN] Title JSON might be broken, using default values: $e');
 				}
 			}
-			else
-				trace('[WARN] No Title JSON detected, using default values.');
 		}
-		// else trace('[WARN] No Title JSON detected, using default values.');
 	}
 
-	function easterEggData()
-	{
-		if (FlxG.save.data.psychDevsEasterEgg == null)
-			FlxG.save.data.psychDevsEasterEgg = ''; // Crash prevention
-		var easterEgg:String = FlxG.save.data.psychDevsEasterEgg;
-		switch (easterEgg.toUpperCase())
-		{
-			case 'SHADOW':
-				characterImage = 'ShadowBump';
-				animationName = 'Shadow Title Bump';
-				gfPosition.x += 210;
-				gfPosition.y += 40;
-				useIdle = true;
-			case 'RIVEREN':
-				characterImage = 'ZRiverBump';
-				animationName = 'River Title Bump';
-				gfPosition.x += 180;
-				gfPosition.y += 40;
-				useIdle = true;
-			case 'BBPANZU':
-				characterImage = 'BBBump';
-				animationName = 'BB Title Bump';
-				danceLeftFrames = [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27];
-				danceRightFrames = [27, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
-				gfPosition.x += 45;
-				gfPosition.y += 100;
-			case 'PESSY':
-				characterImage = 'PessyBump';
-				animationName = 'Pessy Title Bump';
-				gfPosition.x += 165;
-				gfPosition.y += 60;
-				danceLeftFrames = [29, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-				danceRightFrames = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28];
-		}
-	}
+	function easterEggData() {}
 
 	function getIntroTextShit():Array<Array<String>>
 	{
@@ -458,10 +424,7 @@ class TitleState extends MusicBeatState
 		}
 
 		if (swagGoodArray.length == 0)
-			swagGoodArray.push([
-				Language.getPhrase('states.title.intro.fallback_first', 'Psych Engine'),
-				Language.getPhrase('states.title.intro.fallback_second', 'Plus Engine')
-			]);
+			swagGoodArray.push(['PIBBY', 'CORRUPTED']);
 
 		return swagGoodArray;
 	}
@@ -486,9 +449,6 @@ class TitleState extends MusicBeatState
 		#if VIDEOS_ALLOWED
 		if (waitingForIntroVideo)
 		{
-			// The title movie is a startup splash, so a single Enter press should
-			// dismiss it. VideoSprite normally uses a one-second hold for gameplay
-			// cutscenes; keep that behaviour everywhere else.
 			if (FlxG.keys.justPressed.ENTER && introVideo != null)
 			{
 				introVideo.skipFromPause();
@@ -499,28 +459,10 @@ class TitleState extends MusicBeatState
 		}
 		#end
 
-		if (showingIntro && canSkip)
-		{
-			var pressedSkip:Bool = false;
-
-			#if mobile
-			pressedSkip = TouchUtil.justPressed || controls.ACCEPT;
-			#else
-			pressedSkip = FlxG.keys.justPressed.ENTER || controls.ACCEPT;
-
-			var gamepad:FlxGamepad = FlxG.gamepads.lastActive;
-			if (gamepad != null && gamepad.justPressed.START)
-			{
-				pressedSkip = true;
-			}
-			#end
-		}
-
 		if (!showingIntro)
 		{
 			if (FlxG.sound.music != null)
 				Conductor.songPosition = FlxG.sound.music.time;
-			// FlxG.watch.addQuick('amp', FlxG.sound.music.amplitude);
 
 			var pressedEnter:Bool = FlxG.keys.justPressed.ENTER || controls.ACCEPT;
 			#if mobile
@@ -547,8 +489,6 @@ class TitleState extends MusicBeatState
 					titleTimer -= 2;
 			}
 
-			// EASTER EGG
-
 			if (initialized && !transitioning && skippedIntro)
 			{
 				if (newTitle && !pressedEnter)
@@ -571,72 +511,29 @@ class TitleState extends MusicBeatState
 					if (titleText != null)
 						titleText.animation.play('press');
 
-					FlxG.camera.flash(ClientPrefs.data.flashing ? FlxColor.WHITE : 0x4CFFFFFF, 1);
+					FlxG.camera.flash(ClientPrefs.data.flashing ? FlxColor.WHITE : 0x4CFFFFFF, 0.85);
 					FlxG.sound.play(Paths.sound('confirmMenu'), 0.7);
 
 					transitioning = true;
-					// FlxG.sound.music.stop();
 
-					new FlxTimer().start(1, function(tmr:FlxTimer)
+					// نزول اللوكو للأسفل كحركة انتقالية نحو MainMenu كما في المود الأصلي
+					if (logoBl != null)
+					{
+						FlxTween.cancelTweensOf(logoBl);
+						FlxTween.tween(logoBl, {y: FlxG.height + 120}, 0.65, {ease: FlxEase.quartIn});
+					}
+					if (titleText != null)
+					{
+						FlxTween.cancelTweensOf(titleText);
+						FlxTween.tween(titleText, {alpha: 0, y: FlxG.height + 50}, 0.4, {ease: FlxEase.quadIn});
+					}
+
+					new FlxTimer().start(0.85, function(tmr:FlxTimer)
 					{
 						MusicBeatState.switchState(MainMenuStateSelector.create());
 						closedState = true;
 					});
-					// FlxG.sound.play(Paths.music('titleShoot'), 0.7);
 				}
-				#if TITLE_SCREEN_EASTER_EGG
-				else if (FlxG.keys.firstJustPressed() != FlxKey.NONE)
-				{
-					var keyPressed:FlxKey = FlxG.keys.firstJustPressed();
-					var keyName:String = Std.string(keyPressed);
-					if (allowedKeys.contains(keyName))
-					{
-						easterEggKeysBuffer += keyName;
-						if (easterEggKeysBuffer.length >= 32)
-							easterEggKeysBuffer = easterEggKeysBuffer.substring(1);
-
-						for (wordRaw in easterEggKeys)
-						{
-							var word:String = wordRaw.toUpperCase(); // just for being sure you're doing it right
-							if (StringTools.contains(easterEggKeysBuffer, word))
-							{
-								if (FlxG.save.data.psychDevsEasterEgg == word)
-									FlxG.save.data.psychDevsEasterEgg = '';
-								else
-									FlxG.save.data.psychDevsEasterEgg = word;
-								FlxG.save.flush();
-
-								FlxG.sound.play(Paths.sound('secret'));
-
-								var black:FlxSprite = new FlxSprite(0, 0).makeGraphic(1, 1, FlxColor.BLACK);
-								black.scale.set(FlxG.width, FlxG.height);
-								black.updateHitbox();
-								black.alpha = 0;
-								add(black);
-
-								FlxTween.tween(black, {alpha: 1}, 1, {
-									onComplete: function(twn:FlxTween)
-									{
-										FlxTransitionableState.skipNextTransIn = true;
-										FlxTransitionableState.skipNextTransOut = true;
-										MusicBeatState.switchState(backend.ScriptableState.tryCreateLazy('TitleState', function() return new TitleState()));
-									}
-								});
-								FlxG.sound.music.fadeOut();
-								if (FreeplayState.vocals != null)
-								{
-									FreeplayState.vocals.fadeOut();
-								}
-								closedState = true;
-								transitioning = true;
-								playJingle = true;
-								easterEggKeysBuffer = '';
-								break;
-							}
-						}
-					}
-				}
-				#end
 			}
 
 			if (initialized && pressedEnter && !skippedIntro)
@@ -692,7 +589,7 @@ class TitleState extends MusicBeatState
 		}
 	}
 
-	private var sickBeats:Int = 0; // Basically curBeat but won't be skipped if you hold the tab or resize the screen
+	private var sickBeats:Int = 0;
 
 	public static var closedState:Bool = false;
 
@@ -700,22 +597,8 @@ class TitleState extends MusicBeatState
 	{
 		super.beatHit();
 
-		if (logoBl != null)
+		if (logoBl != null && logoBl.animation != null && logoBl.animation.getByName('bump') != null)
 			logoBl.animation.play('bump', true);
-
-		if (gfDance != null)
-		{
-			danceLeft = !danceLeft;
-			if (!useIdle)
-			{
-				if (danceLeft)
-					gfDance.animation.play('danceRight');
-				else
-					gfDance.animation.play('danceLeft');
-			}
-			else if (curBeat % 2 == 0)
-				gfDance.animation.play('idle', true);
-		}
 
 		if (!closedState && !showingIntro)
 		{
@@ -723,15 +606,12 @@ class TitleState extends MusicBeatState
 			switch (sickBeats)
 			{
 				case 1:
-					// FlxG.sound.music.stop();
 					FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
 					FlxG.sound.music.fadeIn(4, 0, 0.7);
 				case 2:
-					createCoolText([Language.getPhrase('states.title.intro.psych_engine_by', 'Psych Engine by'), 'Shadow Mario'], -90);
-				case 3:
-					createCoolText([Language.getPhrase('states.title.intro.psych_continued_by', 'Psych Continued by'), 'Autistic Lulu'], 80);
+					createCoolText(['PIBBY'], -40);
 				case 4:
-					createCoolText([Language.getPhrase('states.title.intro.plus_engine_by', 'Plus Engine by'), 'Lenin Asto'], 250);
+					addMoreText('CORRUPTED', -40);
 				case 5:
 					deleteCoolText();
 				case 6:
@@ -752,12 +632,11 @@ class TitleState extends MusicBeatState
 				case 13:
 					deleteCoolText();
 				case 14:
-					addMoreText(Language.getPhrase('states.title.intro.friday', 'Friday'));
+					addMoreText('Pibby');
 				case 15:
-					addMoreText(Language.getPhrase('states.title.intro.night', 'Night'));
+					addMoreText('Corrupted');
 				case 16:
-					addMoreText(Language.getPhrase('states.title.intro.funkin', 'Funkin')); // credTextShit.text += '\nFunkin';
-
+					addMoreText('Mod');
 				case 17:
 					skipIntro();
 			}
@@ -771,88 +650,9 @@ class TitleState extends MusicBeatState
 	{
 		if (!skippedIntro)
 		{
-			#if TITLE_SCREEN_EASTER_EGG
-			if (playJingle) // Ignore deez
-			{
-				playJingle = false;
-				var easteregg:String = FlxG.save.data.psychDevsEasterEgg;
-				if (easteregg == null)
-					easteregg = '';
-				easteregg = easteregg.toUpperCase();
-
-				var sound:FlxSound = null;
-				switch (easteregg)
-				{
-					case 'RIVEREN':
-						sound = FlxG.sound.play(Paths.sound('JingleRiver'));
-					case 'SHADOW':
-						FlxG.sound.play(Paths.sound('JingleShadow'));
-					case 'BBPANZU':
-						sound = FlxG.sound.play(Paths.sound('JingleBB'));
-					case 'PESSY':
-						sound = FlxG.sound.play(Paths.sound('JinglePessy'));
-
-					default: // Go back to normal ugly ass boring GF
-						remove(ngSpr);
-						remove(credGroup);
-						FlxG.camera.flash(FlxColor.WHITE, 2);
-						skippedIntro = true;
-
-						FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
-						FlxG.sound.music.fadeIn(4, 0, 0.7);
-						return;
-				}
-
-				transitioning = true;
-				if (easteregg == 'SHADOW')
-				{
-					new FlxTimer().start(3.2, function(tmr:FlxTimer)
-					{
-						remove(ngSpr);
-						remove(credGroup);
-						FlxG.camera.flash(FlxColor.WHITE, 0.6);
-						transitioning = false;
-					});
-				}
-				else
-				{
-					remove(ngSpr);
-					remove(credGroup);
-					FlxG.camera.flash(FlxColor.WHITE, 3);
-					sound.onComplete = function()
-					{
-						FlxG.sound.playMusic(Paths.music('freakyMenu'), 0);
-						FlxG.sound.music.fadeIn(4, 0, 0.7);
-						transitioning = false;
-						#if ACHIEVEMENTS_ALLOWED
-						if (easteregg == 'PESSY')
-							Achievements.unlock('pessy_easter_egg');
-						#end
-					};
-				}
-			}
-			else
-			#end // Default! Edit this one!!
-			{
-				remove(ngSpr);
-				remove(credGroup);
-				FlxG.camera.flash(FlxColor.WHITE, 4);
-
-				var easteregg:String = FlxG.save.data.psychDevsEasterEgg;
-				if (easteregg == null)
-					easteregg = '';
-				easteregg = easteregg.toUpperCase();
-				#if TITLE_SCREEN_EASTER_EGG
-				if (easteregg == 'SHADOW')
-				{
-					FlxG.sound.music.fadeOut();
-					if (FreeplayState.vocals != null)
-					{
-						FreeplayState.vocals.fadeOut();
-					}
-				}
-				#end
-			}
+			remove(ngSpr);
+			remove(credGroup);
+			FlxG.camera.flash(FlxColor.WHITE, 2);
 			skippedIntro = true;
 		}
 	}
@@ -872,4 +672,3 @@ class TitleState extends MusicBeatState
 		super.destroy();
 	}
 }
-
