@@ -282,7 +282,11 @@ jobs:
           install -m 755 setup/launch-wayland.sh "$out_dir/PlusEngine-wayland.sh"
           patchelf --set-rpath '$ORIGIN' "$out_dir/lime.ndll"
           ldd "$(realpath "$out_dir/lime.ndll")" | grep -F "$(realpath "$out_dir")/libSDL2-2.0.so.0"
-          bash setup/test-lime-wayland.sh "$out_dir/lime.ndll" "$out_dir/PlusEngine"
+          bin_target="$out_dir/pibby corrupted"
+          if [ ! -f "$bin_target" ] && [ -f "$out_dir/PlusEngine" ]; then
+            bin_target="$out_dir/PlusEngine"
+          fi
+          bash setup/test-lime-wayland.sh "$out_dir/lime.ndll" "$bin_target"
           tar -C "$out_dir" -czf "dist/FNF-PlusEngine-linux-wayland-x64.tar.gz" .
 
       - name: Upload artifact
@@ -493,7 +497,7 @@ jobs:
           fi
 
           for attempt in 1 2 3; do
-            echo "Android attempt $attempt/3; Maven Central: $repository"
+            echo "Android attempt $attempt/3; Maven Central:$repository"
             log="$RUNNER_TEMP/android-build-$attempt.log"
             if PLUS_MAVEN_CENTRAL_URL="$repository" build_android 2>&1 | tee "$log"; then
               echo "transient=false" >> "$GITHUB_OUTPUT"
@@ -619,9 +623,9 @@ jobs:
       - name: Install libraries
         run: |
           haxelib setup C:\haxelib
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { exit$LASTEXITCODE }
           cmd /c setup\windows-lib.bat
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { exit$LASTEXITCODE }
 
       - name: Prepare build
         run: |
@@ -644,23 +648,26 @@ jobs:
       - name: Add and verify Windows executable metadata
         shell: pwsh
         run: |
-          $toolDir = Join-Path $env:RUNNER_TEMP "plusengine-rcedit"
+          $toolDir = Join-Path$env:RUNNER_TEMP "plusengine-rcedit"
           npm install --prefix $toolDir --no-save --ignore-scripts --no-package-lock rcedit@4.0.1
           if ($LASTEXITCODE -ne 0) { throw "Failed to install rcedit" }
-          $editor = Join-Path $toolDir "node_modules/rcedit/bin/rcedit-x64.exe"
-          $executables = @(Get-ChildItem -Path "export/release" -Filter "PlusEngine.exe" -File -Recurse |
+          $editor = Join-Path$toolDir "node_modules/rcedit/bin/rcedit-x64.exe"
+          $executables = @(Get-ChildItem -Path "export/release" -Filter "pibby corrupted.exe" -File -Recurse |
             Where-Object { ($_.DirectoryName -replace '\\','/') -match '/windows/bin$' })
-          if ($executables.Count -ne 1) { throw "Expected exactly one Windows PlusEngine.exe; found $($executables.Count)" }
-          ./setup/windows-exe-metadata.ps1 -Executable $executables[0].FullName -ResourceEditor $editor -Version $env:APP_VERSION
+          if ($executables.Count -eq 0) {$executables = @(Get-ChildItem -Path "export/release" -Filter "PlusEngine.exe" -File -Recurse |
+              Where-Object { ($_.DirectoryName -replace '\\','/') -match '/windows/bin$' })
+          }
+          if ($executables.Count -ne 1) { throw "Expected exactly one Windows executable; found $($executables.Count)" }
+          ./setup/windows-exe-metadata.ps1 -Executable $executables[0].FullName -ResourceEditor $editor -Version$env:APP_VERSION
 
       - name: Package artifact
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $buildRoot = "export/release"
-          $outDir = Get-ChildItem -Path $buildRoot -Directory -Recurse -ErrorAction SilentlyContinue |
+          $outDir = Get-ChildItem -Path$buildRoot -Directory -Recurse -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -replace '\\','/' -match '/windows/bin$' } |
             Select-Object -First 1
-          if ($null -eq $outDir) {
+          if ($null -eq$outDir) {
             Write-Error "Windows output folder was not found under $buildRoot"
             Get-ChildItem -Path export -Directory -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
             exit 1
