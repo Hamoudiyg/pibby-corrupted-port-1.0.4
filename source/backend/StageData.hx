@@ -91,7 +91,7 @@ class StageData
 			var path:String = Paths.getPath('stages/' + stage + '.json', TEXT, null, true);
 			var rawJson:String = AssetLoader.loadText(path);
 			if (rawJson != null && rawJson.length > 0)
-				return cast tjson.TJSON.parse(rawJson);
+				return cast jsonmod.Json.parse(rawJson);
 		}
 		catch (e:Dynamic)
 		{
@@ -108,22 +108,8 @@ class StageData
 	{
 		switch (songName)
 		{
-			case 'spookeez' | 'south' | 'monster':
-				return 'spooky';
-			case 'pico' | 'blammed' | 'philly' | 'philly-nice':
-				return 'philly';
-			case 'milf' | 'satin-panties' | 'high':
-				return 'limo';
-			case 'cocoa' | 'eggnog':
-				return 'mall';
-			case 'winter-horrorland':
-				return 'mallEvil';
-			case 'senpai' | 'roses':
-				return 'school';
-			case 'thorns':
-				return 'schoolEvil';
-			case 'ugh' | 'guns' | 'stress':
-				return 'tank';
+			case 'bopeeboo' | 'dad-battle' | 'fresh' | 'tutorial':
+				return DEFAULT_STAGE;
 		}
 		return DEFAULT_STAGE;
 	}

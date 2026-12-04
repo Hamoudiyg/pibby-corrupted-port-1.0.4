@@ -21,6 +21,9 @@ import crowplexus.iris.Iris;
 import psychlua.backend.HScript.HScriptInfos;
 #end
 import openfl.events.KeyboardEvent;
+#if desktop
+import openfl.ui.Keyboard;
+#end
 import flixel.util.FlxTimer;
 #if (linux || mac)
 import lime.graphics.Image;
@@ -40,7 +43,7 @@ class Main extends Sprite
 	public static final game = {
 		width: 1280, // WINDOW width
 		height: 720, // WINDOW height
-		initialState: InitialState, // initial game state
+		initialState: () -> new InitialState(), // initial game state
 		framerate: 60, // default framerate
 		skipSplash: true, // if the default flixel splash screen should be skipped
 		startFullscreen: false // if the game should start at fullscreen mode
@@ -61,6 +64,10 @@ class Main extends Sprite
 	public static var focused:Bool = true;
 
 	var lastReportedVolume:Float = 1.0;
+	var windowCloseDispatched:Bool = false;
+	#if desktop
+	var scriptRestartPending:Bool = false;
+	#end
 
 	// You can pretty much ignore everything from here on - your code should go in your states.
 
@@ -299,6 +306,8 @@ class Main extends Sprite
 
 		#if desktop
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, toggleFullScreen);
+		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, restartScriptsShortcut);
+		FlxG.signals.preStateCreate.add(prepareScriptRestart);
 		Screenshot.init(); // Initialize screenshot folder
 		#end
 
@@ -314,9 +323,12 @@ class Main extends Sprite
 		}
 		catch (_:Dynamic) {}
 
+		#if desktop
+		// Run script cleanup before Lime closes the window or Windows starts its fade.
+		if (Application.current != null && Application.current.window != null)
+			Application.current.window.onClose.add(onWindowClose);
+		#end
 		#if (cpp && windows)
-		// Add window close handler for optional fade out effect
-		Application.current.window.onClose.add(onWindowClose);
 		// Add window focus handlers
 		Application.current.window.onFocusIn.add(onWindowFocusIn);
 		Application.current.window.onFocusOut.add(onWindowFocusOut);
@@ -370,6 +382,41 @@ class Main extends Sprite
 		setupGame();
 	}
 
+	#if desktop
+	/** Ctrl+Shift+R restarts through the normal startup state, without launching a new process. */
+	function restartScriptsShortcut(event:KeyboardEvent):Void
+	{
+		if (event.keyCode != Keyboard.R || !event.ctrlKey || !event.shiftKey || scriptRestartPending
+			|| FlxG.state == null)
+			return;
+
+		scriptRestartPending = true;
+		// Bypass the usual fade; the old state is still destroyed by Flixel.
+		flixel.addons.transition.FlxTransitionableState.skipNextTransIn = true;
+		flixel.addons.transition.FlxTransitionableState.skipNextTransOut = true;
+		FlxG.switchState(() -> new InitState.InitialState());
+	}
+
+	/** Runs after the previous state has been destroyed and before startup creates scripts. */
+	function prepareScriptRestart(state:FlxState):Void
+	{
+		if (!scriptRestartPending || !Std.isOfType(state, InitialState))
+			return;
+		scriptRestartPending = false;
+		#if HSCRIPT_ALLOWED
+		scripting.GlobalScriptManager.dispose();
+		scripting.ScriptRegistry.dispose();
+		scripting.ScriptedStates.activeScriptedState = null;
+		scripting.ScriptedStates.activeScriptedMod = null;
+		states.PlayState.returnToScriptedState = null;
+		#end
+		states.PlayState.startOnTime = 0;
+		states.TitleState.initialized = false;
+		states.TitleState.closedState = false;
+		if (traceDisplay != null) traceDisplay.clear();
+	}
+	#end
+
 	public static function positionDebugOverlays():Void
 	{
 		var bounds = debug.DebugOverlayLayout.gameBounds();
@@ -378,8 +425,8 @@ class Main extends Sprite
 			fpsVar.positionFPS(bounds.left + debug.DebugOverlayLayout.FPS_MARGIN_X,
 				bounds.top + debug.DebugOverlayLayout.FPS_MARGIN_Y, 1.0);
 		if (traceDisplay != null)
-			traceDisplay.positionTrace(bounds.left + debug.DebugOverlayLayout.MARGIN,
-				bounds.top + 112);
+			traceDisplay.positionTrace(bounds.left + debug.DebugOverlayLayout.TRACE_MARGIN_X,
+				bounds.top + debug.DebugOverlayLayout.TRACE_OFFSET_Y);
 
 		#if mobile
 		if (traceButton != null)
@@ -452,11 +499,7 @@ class Main extends Sprite
 		}
 		Lib.current.stage.setChildIndex(materialVolumeTray, Lib.current.stage.numChildren - 1);
 
-		var self = this;
-		FlxG.sound.volumeHandler = function(volume:Float)
-		{
-			self.onVolumeChanged(volume);
-		};
+		FlxG.sound.onVolumeChange.add(onVolumeChanged);
 	}
 
 	function onVolumeChanged(volume:Float):Void
@@ -505,20 +548,63 @@ class Main extends Sprite
 		}
 	}
 
-	#if (cpp && windows)
-	function onWindowClose():Void
+	#if desktop
+	static function runCloseHook(name:String, callback:Void->Void):Void
 	{
-		if (!ClientPrefs.data.instantWindowClose)
-			WindowsAPI.fadeOutAndExit();
+		try callback() catch (e:Dynamic) trace('Error in window close hook $name: $e');
 	}
 
+	function onWindowClose():Void
+	{
+		if (windowCloseDispatched) return;
+		windowCloseDispatched = true;
+		{
+			runCloseHook('global', () -> backend.MusicBeatState.callOnGlobalScript('onClose', []));
+			var state = FlxG.state;
+			if (Std.isOfType(state, backend.MusicBeatState))
+			{
+				var musicState:backend.MusicBeatState = cast state;
+				runCloseHook('state companion', () -> musicState.callOnCompanionScript('onClose', []));
+				if (Std.isOfType(state, states.PlayState))
+				{
+					var play:states.PlayState = cast state;
+					runCloseHook('Lua', () -> play.callOnLuas('onClose', [], true));
+					runCloseHook('Iris', () -> play.callOnHScript('onClose', [], true));
+				}
+				runCloseHook('state', () -> musicState.onClose());
+			}
+			var sub:flixel.FlxSubState = state != null ? state.subState : null;
+			while (sub != null)
+			{
+				if (Std.isOfType(sub, backend.MusicBeatSubstate))
+				{
+					var musicSub:backend.MusicBeatSubstate = cast sub;
+					runCloseHook('substate companion', () -> musicSub.callOnCompanionScript('onGameClose', []));
+					runCloseHook('substate', () -> musicSub.onGameClose());
+				}
+				sub = sub.subState;
+			}
+			#if WINDOWS_FUNCTIONS_ALLOWED
+			runCloseHook('desktop snapshot', () -> psychlua.backend.WindowTweens.resetModSystemState());
+			#end
+		}
+		#if (cpp && windows)
+		if (!ClientPrefs.data.instantWindowClose)
+			WindowsAPI.fadeOutAndExit();
+		#end
+	}
+	#end
+
+	#if (cpp && windows)
 	function onWindowFocusOut():Void
 	{
 		focused = false;
+		backend.WindowsEfficiency.setBackground(true);
 	}
 
 	function onWindowFocusIn():Void
 	{
+		backend.WindowsEfficiency.setBackground(false);
 		ClientPrefs.applyFramePacing();
 
 		new FlxTimer().start(0.2, function(tmr:FlxTimer)

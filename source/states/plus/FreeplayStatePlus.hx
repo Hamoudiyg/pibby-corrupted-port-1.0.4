@@ -5,7 +5,10 @@ import backend.AssetLoader;
 import backend.WeekData;
 import backend.Highscore;
 import backend.Song;
+import backend.SongChecker;
+import backend.SongChecker.SongCheckSeverity;
 import backend.AccuracyTools;
+import backend.Mods;
 import objects.HealthIcon;
 import objects.MusicPlayer;
 import states.FreeplayStateSelector;
@@ -61,7 +64,6 @@ class FreeplayStatePlus extends MusicBeatState
 
 	private static var lastDifficultyName:String = Difficulty.getDefault();
 
-	// scoreText eliminado - ahora se muestra debajo de cada dificultad
 	public var lerpScore:Int = 0;
 	public var lerpRating:Float = 0;
 	public var intendedScore:Int = 0;
@@ -161,7 +163,6 @@ class FreeplayStatePlus extends MusicBeatState
 	private var actionBarBg:FlxSprite;
 	public var lastThemeSignature:String = "";
 
-	// Variables para el zoom del bg
 	public var bgZoom:Float = 1;
 	public var defaultBgZoom:Float = 1;
 
@@ -540,7 +541,7 @@ class FreeplayStatePlus extends MusicBeatState
 			MusicBeatState.switchState(backend.ScriptableState.tryCreate('ErrorState',
 				new states.ErrorState(Language.getPhrase('freeplay.errors.no_weeks',
 					'NO WEEKS ADDED FOR FREEPLAY\n\nPress {1} to go to the Week Editor Menu.\nPress {2} to return to Main Menu.', [accept, reject]),
-					function() MusicBeatState.switchState(new states.editors.WeekEditorState()),
+					function() MusicBeatState.switchStateFactory(() -> new states.editors.WeekEditorState(), states.editors.WeekEditorState),
 					function() MusicBeatState.switchState(MainMenuStateSelector.create()))));
 			return;
 		}
@@ -646,7 +647,6 @@ class FreeplayStatePlus extends MusicBeatState
 		_cardVisualSignatures.resize(songs.length);
 		WeekData.setDirectoryFromWeek();
 
-		// Eliminar scoreText de la esquina ya que ahora se mostrará debajo de cada dificultad
 		// scoreText ya no se usa
 
 		freeplayHeaderPanel = new FlxSprite(28, -12).loadGraphic(Paths.image('ui/freeplay/header-wave-panel'));
@@ -839,7 +839,8 @@ class FreeplayStatePlus extends MusicBeatState
 		final displayText = (message != null && message.length > 0) ? message :
 			Language.getPhrase('freeplay.errors.no_chart', 'No chart is available for this difficulty.');
 		missingText.text = displayText;
-		missingText.wordWrap = false;
+		missingText.wordWrap = true;
+		missingText.fieldWidth = FlxG.width - 136;
 		if (missingText.textField != null)
 			missingText.textField.autoSize = openfl.text.TextFieldAutoSize.LEFT;
 
@@ -848,7 +849,7 @@ class FreeplayStatePlus extends MusicBeatState
 		final textH:Int = Std.int(Math.ceil((textField != null ? textField.textHeight : missingText.height) + 1));
 		final padX:Int = 28;
 		final padY:Int = 28;
-		final cardW:Int = Std.int(Math.max(360, textW + padX * 2));
+		final cardW:Int = Std.int(Math.min(FlxG.width - 80, Math.max(360, textW + padX * 2)));
 		final cardH:Int = Std.int(Math.max(120, textH + padY * 2));
 
 		missingTextHiddenX = -cardW - 40;
@@ -1437,8 +1438,7 @@ class FreeplayStatePlus extends MusicBeatState
 				Mods.currentModDirectory = songs[curSelected].folder;
 
 				// Load all available difficulties for this song before loading the chart
-				Difficulty.loadFromWeek();
-				detectAndLoadAllDifficulties();
+				Difficulty.loadForSong(songs[curSelected].songName);
 
 				// Make sure curDifficulty is within bounds
 				if (curDifficulty >= Difficulty.list.length)
@@ -1465,7 +1465,7 @@ class FreeplayStatePlus extends MusicBeatState
 
 						if (loadedVocals != null && loadedVocals.length > 0)
 						{
-							vocals.loadEmbedded(loadedVocals);
+							vocals.load(loadedVocals);
 							FlxG.sound.list.add(vocals);
 							vocals.persist = vocals.looped = true;
 							vocals.volume = 0.8;
@@ -1483,26 +1483,23 @@ class FreeplayStatePlus extends MusicBeatState
 					opponentVocals = new FlxSound();
 					try
 					{
-						// trace('please work...');
 						var oppVocals:String = getVocalFromCharacter(PlayState.SONG.player2);
 						var loadedVocals = Paths.voices(PlayState.SONG.song, (oppVocals != null && oppVocals.length > 0) ? oppVocals : 'Opponent');
 
 						if (loadedVocals != null && loadedVocals.length > 0)
 						{
-							opponentVocals.loadEmbedded(loadedVocals);
+							opponentVocals.load(loadedVocals);
 							FlxG.sound.list.add(opponentVocals);
 							opponentVocals.persist = opponentVocals.looped = true;
 							opponentVocals.volume = 0.8;
 							opponentVocals.play();
 							opponentVocals.pause();
-							// trace('yaaay!!');
 						}
 						else
 							opponentVocals = FlxDestroyUtil.destroy(opponentVocals);
 					}
 					catch (e:Dynamic)
 					{
-						// trace('FUUUCK');
 						opponentVocals = FlxDestroyUtil.destroy(opponentVocals);
 					}
 				}
@@ -1551,7 +1548,25 @@ class FreeplayStatePlus extends MusicBeatState
 				songs[curSelected].lastDifficulty = lastDifficultyName;
 				var poop:String = Highscore.formatSong(songLowercase, selectedDifficulty);
 
-				LoadingState.setPendingSongChart(poop, songLowercase);
+				var report = SongChecker.inspectRequest(poop, songLowercase);
+				if (!report.hasErrors)
+				{
+					try SongChecker.inspectSong(report, Song.loadFromJson(poop, songLowercase))
+					catch (e:Dynamic)
+						report.add(SongCheckSeverity.ERROR, 'chart-load-exception',
+							Language.getPhrase('freeplay.errors.chart_load_exception', 'Unexpected error while loading the chart: {1}', [Std.string(e)]), report.chartPath);
+				}
+				if (report.hasErrors)
+				{
+					PlayState.SONG = null;
+					persistentUpdate = true;
+					showMissingCard(report.displayText());
+					FlxG.sound.play(Paths.sound('cancelMenu'));
+					trace(report.displayText(100));
+					return;
+				}
+				if (report.issues.length > 0) trace(report.displayText(100));
+				PlayState.isStoryMode = false;
 				@:privateAccess
 				if (PlayState._lastLoadedModDirectory != Mods.currentModDirectory)
 				{
@@ -1559,6 +1574,7 @@ class FreeplayStatePlus extends MusicBeatState
 					Paths.freeGraphicsFromMemory();
 				}
 				LoadingState.returnState = FreeplayStateSelector.create(); // Establecer estado de retorno
+				LoadingState.prepareToSong();
 				LoadingState.loadAndSwitchState(new PlayState());
 				#if !SHOW_LOADING_SCREEN FlxG.sound.music.stop(); #end
 				stopMusicPlay = true;
@@ -1696,7 +1712,6 @@ class FreeplayStatePlus extends MusicBeatState
 		intendedRating = Highscore.getRating(songs[curSelected].songName, difficultySelector.curSelected);
 		#end
 
-		// Actualizar textos de score cuando cambia la selección
 		difficultySelector.updateScoreTexts();
 	}
 
@@ -1823,7 +1838,7 @@ class FreeplayStatePlus extends MusicBeatState
 			return;
 		}
 
-		Difficulty.loadFromWeek();
+		Difficulty.loadForSong(songs[curSelected].songName);
 		if (Difficulty.list == null || Difficulty.list.length == 0)
 			Difficulty.list = [Difficulty.getDefault()];
 	}
@@ -1889,7 +1904,6 @@ class FreeplayStatePlus extends MusicBeatState
 			return;
 
 		loadBaseDifficultiesForSelection();
-		detectAndLoadAllDifficulties();
 
 		if (Difficulty.list == null || Difficulty.list.length == 0)
 			Difficulty.list = ['Normal'];
@@ -2128,7 +2142,6 @@ class FreeplayStatePlus extends MusicBeatState
 
 	function setFreeplayLoadingUi(active:Bool):Void
 	{
-		// Solo se oculta la card de datos de la canción; el resto del Freeplay sigue normal.
 		if (songInfoCardCover != null)
 			songInfoCardCover.visible = !active;
 		if (songInfoCardTitle != null)
@@ -2893,8 +2906,8 @@ class FreeplayStatePlus extends MusicBeatState
 		#if MODS_ALLOWED
 		if (song != null && song.folder != null && song.folder.length > 0)
 		{
-			var modMetaPath:String = Paths.mods('${song.folder}/data/$songKey/song_meta.json');
-			if (FileSystem.exists(modMetaPath))
+			var modMetaPath:String = Mods.resolveModPath(song.folder, 'data/$songKey/song_meta.json');
+			if (modMetaPath != null && FileSystem.exists(modMetaPath))
 				return File.getContent(modMetaPath);
 		}
 		#end
@@ -3445,7 +3458,6 @@ class FreeplayStatePlus extends MusicBeatState
 		}
 		else
 		{
-			// Ocultar completamente los scoreTexts cuando no estamos en selector de dificultad
 			for (scoreText in difficultySelector.scoreTexts.members)
 			{
 				if (scoreText != null)
@@ -3676,10 +3688,7 @@ class DifficultySelector
 
 		if (FreeplayStatePlus.instance != null && FreeplayStatePlus.instance.songs[FreeplayStatePlus.curSelected] != null)
 		{
-			Difficulty.loadFromWeek();
-
-			// Detect all available difficulties using the FreeplayState function
-			FreeplayStatePlus.instance.detectAndLoadAllDifficulties();
+			Difficulty.loadForSong(FreeplayStatePlus.instance.songs[FreeplayStatePlus.curSelected].songName);
 		}
 
 		for (i in 0...Difficulty.list.length)
@@ -3706,7 +3715,6 @@ class DifficultySelector
 			scoreTexts.add(scoreInfoText);
 		}
 
-		// Actualizar los textos de score/accuracy
 		updateScoreTexts();
 	}
 
@@ -3750,7 +3758,6 @@ class DifficultySelector
 	{
 		var lowerName = diffName.toLowerCase();
 
-		// Normalizar nombres traducidos a inglés para detección consistente
 		var normalizedName = normalizeDifficultyName(lowerName);
 
 		// Colores pastel correspondientes a cada dificultad
@@ -3766,7 +3773,6 @@ class DifficultySelector
 			return 0xC7A3FF; // Púrpura pastel
 		else
 		{
-			// Para dificultades personalizadas, generar colores pastel únicos
 			var pastelColors:Array<Int> = [
 				0xA78BFA, // Lavanda pastel
 				0xFBB6CE, // Rosa claro pastel
@@ -3785,22 +3791,16 @@ class DifficultySelector
 		}
 	}
 
-	/**
-	 * Normaliza nombres de dificultades traducidas a sus equivalentes en inglés
-	 * para detección consistente de colores en diferentes idiomas
-	 */
 	private function normalizeDifficultyName(diffName:String):String
 	{
 		var lower = diffName.toLowerCase();
 
-		// Obtener las traducciones de las dificultades estándar
 		var easyTranslated = Language.getPhrase('difficulty_Easy', 'Easy').toLowerCase();
 		var normalTranslated = Language.getPhrase('difficulty_Normal', 'Normal').toLowerCase();
 		var hardTranslated = Language.getPhrase('difficulty_Hard', 'Hard').toLowerCase();
 		var erectTranslated = Language.getPhrase('difficulty_Erect', 'Erect').toLowerCase();
 		var nightmareTranslated = Language.getPhrase('difficulty_Nightmare', 'Nightmare').toLowerCase();
 
-		// Comparar con traducciones
 		if (lower == easyTranslated || lower == 'easy')
 			return 'easy';
 
@@ -3816,7 +3816,6 @@ class DifficultySelector
 		if (lower == nightmareTranslated || lower == 'nightmare')
 			return 'nightmare';
 
-		// Si no coincide con ninguno, devolver el original
 		return lower;
 	}
 
@@ -3894,7 +3893,6 @@ class DifficultySelector
 			item.color = OptionsMenuTheme.difficultyTitleColor(difficultyColor, isSelected);
 			item.visible = true;
 
-			// Posicionar texto de score/accuracy debajo de la dificultad
 			if (i < scoreTexts.members.length)
 			{
 				var scoreText:FlxText = scoreTexts.members[i];

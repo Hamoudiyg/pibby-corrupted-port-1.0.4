@@ -98,6 +98,7 @@ class ScriptedStates {
 		Mods.currentModDirectory = folder;
 		Mods.pushGlobalMods();
 		Mods.applyWindowBrand(folder);
+		backend.Language.reloadPhrases();
 		ScriptRegistry.disposeMod(folder);
 		GlobalScriptManager.loadForMod(folder);
 
@@ -107,6 +108,7 @@ class ScriptedStates {
 			Mods.launchedMod = previousLaunched;
 			Mods.currentModDirectory = previousMod;
 			Mods.pushGlobalMods();
+			backend.Language.reloadPhrases();
 			if (previousLaunched != null && previousLaunched.length > 0)
 				Mods.applyWindowBrand(previousLaunched);
 			else
@@ -153,12 +155,12 @@ class ScriptedStates {
 
 	public static function exitToEngine():Void {
 		clearLaunchedModContext();
-		MusicBeatState.switchState(new states.ModsMenuState());
+		MusicBeatState.switchStateFactory(() -> new states.ModsMenuState(), states.ModsMenuState);
 	}
 
 	/** Opens the mod browser without ending an active launched-mod session. */
 	public static function openModsMenu():Void {
-		MusicBeatState.switchState(new states.ModsMenuState());
+		MusicBeatState.switchStateFactory(() -> new states.ModsMenuState(), states.ModsMenuState);
 	}
 
 	static function loadStateFromResolved(name:String, resolved:ScriptedStateFile, ?args:Array<Dynamic>):MusicBeatState {
@@ -247,14 +249,24 @@ class ScriptedStates {
 		return null;
 	}
 
-	static function playMenuMusic(folder:String):Void {
+	public static function playMenuMusic(folder:String):Void {
 		var music:String = Mods.getMenuMusic(folder);
 		if (music == null || music.length < 1 || FlxG.sound == null)
 			return;
 
 		try
-			FlxG.sound.playMusic(Paths.music(music), 0.7, true)
-		catch (_:Dynamic) {}
+		{
+			var menuSound:openfl.media.Sound = Paths.music(music);
+			if (menuSound == null)
+				throw 'menu music "$music" could not be resolved for mod "$folder"';
+
+			if (FlxG.sound.music != null && FlxG.sound.music.playing && @:privateAccess FlxG.sound.music._sound == menuSound)
+				return;
+
+			FlxG.sound.playMusic(menuSound, 0.7, true);
+		}
+		catch (e:Dynamic)
+			trace('Failed to play menu music "$music" for mod "$folder": $e');
 	}
 
 	static function fullName(pack:String, name:String):String {

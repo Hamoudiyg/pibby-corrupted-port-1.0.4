@@ -27,9 +27,6 @@ class LegacySettingsSubState extends BaseOptionsMenu
 		    'stickerTransition', BOOL);
 		addOption(option);
 
-		var option:Option = new Option('Options Menu Style', 'Changes the Options menus between Plus cards and Psych classic.', 'optionsMenuStyle',
-			STRING, ['Plus', 'Psych']);
-		addOption(option);
 
         #if (cpp && windows)
 		var option:Option = new Option('Instant Window Close', 'If checked, closing the game exits instantly instead of fading the window out.',
@@ -43,6 +40,10 @@ class LegacySettingsSubState extends BaseOptionsMenu
 
 		var option:Option = new Option('Freeplay Menu Style', 'Selects the classic Freeplay or the Plus layout. Plus is opt-in.',
 			'freeplayMenuStyle', STRING, ['Normal', 'Plus']);
+		addOption(option);
+
+		var option:Option = new Option('Options Menu Style', 'Choose the Psych or Kade style for the options menu.',
+			'optionsMenuStyle', STRING, ['Psych', 'Kade']);
 		addOption(option);
 
 		var option:Option = new Option('Script Deprecation Warnings',

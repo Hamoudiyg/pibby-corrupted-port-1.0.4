@@ -50,6 +50,14 @@ class StageWeek1 extends BaseStage
 		}
 	}
 
+	override function createPost()
+	{
+		super.createPost();
+
+		if (PlayState.SONG.song == 'Tutorial' && dad != null)
+			dad.setPosition(fixed_GF_X, fixed_GF_Y);
+	}
+
 	override function eventPushed(event:objects.Note.EventNote)
 	{
 		switch (event.event)

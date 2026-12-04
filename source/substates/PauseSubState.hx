@@ -138,7 +138,10 @@ class PauseSubState extends MusicBeatSubstate
 		try
 		{
 			if (pauseSong != null)
-				pauseMusic.loadEmbedded(Paths.music(pauseSong), true, true);
+			{
+				var music = Paths.music(pauseSong);
+				if (music != null) pauseMusic.load(music).setup(pauseMusic.volume, true, true);
+			}
 		}
 		catch (e:Dynamic)
 		{
@@ -490,7 +493,7 @@ class PauseSubState extends MusicBeatSubstate
 					PlayState.instance.paused = true; // For lua
 					PlayState.instance.vocals.volume = 0;
 					PlayState.instance.canResync = false;
-					MusicBeatState.switchState(backend.ScriptableState.tryCreate('OptionsState', new OptionsState()));
+					MusicBeatState.switchState(OptionsState.createSelected());
 					if (ClientPrefs.data.pauseMusic != 'None')
 					{
 						FlxG.sound.playMusic(Paths.music(Paths.formatToSongPath(ClientPrefs.data.pauseMusic)), pauseMusic.volume);

@@ -8,6 +8,14 @@ class SustainSplash extends FlxSprite
 	public static var startCrochet:Float;
 	public static var frameRate:Int;
 
+	/** The atlas faces upscroll at zero; direction is relative to vertical. */
+	public static inline function scrollAngle(direction:Float, downScroll:Bool):Float
+	{
+		if (!Math.isFinite(direction)) direction = 90;
+		final baseAngle:Float = downScroll ? 180 : 0;
+		return baseAngle + (direction - 90);
+	}
+
 	public var strumNote:StrumNote;
 
 	var timer:FlxTimer;
@@ -105,6 +113,10 @@ class SustainSplash extends FlxSprite
 
 	override function update(elapsed)
 	{
+		// A hold may cross BPM changes or a playback-rate change. Adjust the
+		// looping animation without restarting it or changing its current frame.
+		if (alive && animation.curAnim != null && animation.curAnim.name == 'hold')
+			animation.curAnim.frameRate = currentHoldFrameRate();
 		super.update(elapsed);
 		if (strumNote != null && (!strumNote.exists || strumNote.scale == null || strumNote.scrollFactor == null))
 		{
@@ -185,7 +197,7 @@ class SustainSplash extends FlxSprite
 			offset.set(origin.x + (baseOffsetX - origin.x) * lineScaleX,
 				origin.y + (baseOffsetY - origin.y) * lineScaleY);
 		}
-		angle = strumNote.direction - 90 + (strumNote.downScroll ? 180 : 0);
+		angle = scrollAngle(strumNote.direction, strumNote.downScroll);
 		if (angle != 0)
 		{
 			final radians = angle * Math.PI / 180;
@@ -202,16 +214,25 @@ class SustainSplash extends FlxSprite
 	public inline function refreshStrumTransform():Void
 		syncToStrumLayout();
 
+	static function currentHoldFrameRate():Float
+	{
+		var bpm = Conductor.getBPMFromSeconds(Conductor.songPosition).bpm;
+		if (!Math.isFinite(bpm) || bpm <= 0) bpm = 100;
+		var rate = PlayState.instance != null ? PlayState.instance.playbackRate : 1;
+		if (!Math.isFinite(rate) || rate <= 0) rate = 1;
+		return Math.max(1, 24 * bpm / 100 * rate);
+	}
+
 	function playHoldLoop():Void
 	{
 		if (!alive || animation.curAnim?.name == 'holdEnd')
 			return;
 
-		animation.finishCallback = null;
+		clearHoldCallbacks();
 		animation.play('hold', true, false, 0);
 		if (animation.curAnim != null)
 		{
-			animation.curAnim.frameRate = frameRate;
+			animation.curAnim.frameRate = currentHoldFrameRate();
 			animation.curAnim.looped = true;
 		}
 		// Atlas animations do not necessarily share the same source size/offset.
@@ -219,6 +240,23 @@ class SustainSplash extends FlxSprite
 		// smaller rectangle can clip the classic-color hold loop completely. The
 		// modchart renderer draws its own geometry and used to hide this problem.
 		refreshHoldClip();
+	}
+
+	function clearHoldCallbacks():Void
+	{
+		animation.onFinish.remove(onHoldStartFinished);
+		animation.onFinish.remove(onHoldEndFinished);
+	}
+
+	function onHoldStartFinished(name:String):Void
+	{
+		if (name == 'holdStart') playHoldLoop();
+	}
+
+	function onHoldEndFinished(name:String):Void
+	{
+		x = -50000;
+		kill();
 	}
 
 	inline function refreshHoldClip():Void
@@ -257,18 +295,14 @@ class SustainSplash extends FlxSprite
 		}
 
 		clipRect = null;
-		animation.finishCallback = null;
+		clearHoldCallbacks();
 		animation.play('holdEnd', true, false, 0);
 		if (animation.curAnim != null)
 		{
 			animation.curAnim.looped = false;
 			animation.curAnim.frameRate = 24;
 		}
-		animation.finishCallback = (_:Dynamic) ->
-		{
-			x = -50000;
-			kill();
-		};
+		animation.onFinish.add(onHoldEndFinished);
 	}
 
 	public function setupSusSplash(strum:StrumNote, daNote:Note, ?playbackRate:Float = 1):Void
@@ -295,7 +329,7 @@ class SustainSplash extends FlxSprite
 		syncToStrumLayout();
 		visible = true;
 		active = true;
-		animation.finishCallback = null;
+		clearHoldCallbacks();
 		if (opponentHold)
 		{
 			playHoldLoop();
@@ -308,11 +342,7 @@ class SustainSplash extends FlxSprite
 				animation.curAnim.frameRate = 24;
 				animation.curAnim.looped = false;
 			}
-			animation.finishCallback = (name:Dynamic) ->
-			{
-				if (name == 'holdStart')
-					playHoldLoop();
-			};
+			animation.onFinish.add(onHoldStartFinished);
 		}
 		refreshHoldClip();
 
@@ -321,7 +351,7 @@ class SustainSplash extends FlxSprite
 			shader = colorSwap.shader;
 			Note.applyHSVToColorSwap(colorSwap, daNote.noteData);
 		}
-		else if (daNote.rgbShader != null && daNote.rgbShader.enabled && daNote.shader != null)
+		else if (daNote.rgbShader != null && daNote.rgbShader.enabled && daNote.rgbShader.parent != null)
 		{
 			var holdShader = new objects.NoteSplash.PixelSplashShaderRef();
 			// The pixel hold-cover atlas is already authored at the pixel UI scale
@@ -331,10 +361,11 @@ class SustainSplash extends FlxSprite
 			// Keep the RGB palette transform but sample the cover at native texels.
 			holdShader.pixelAmount = 1;
 			shader = holdShader.shader;
-			shader.data.r.value = daNote.shader.data.r.value;
-			shader.data.g.value = daNote.shader.data.g.value;
-			shader.data.b.value = daNote.shader.data.b.value;
-			shader.data.mult.value = daNote.shader.data.mult.value;
+			final palette = daNote.rgbShader.parent.shader;
+			holdShader.shader.r.value = palette.r.value;
+			holdShader.shader.g.value = palette.g.value;
+			holdShader.shader.b.value = palette.b.value;
+			holdShader.shader.mult.value = palette.mult.value;
 		}
 		else
 			shader = null;

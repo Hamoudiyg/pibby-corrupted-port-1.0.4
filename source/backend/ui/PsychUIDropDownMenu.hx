@@ -507,7 +507,7 @@ class PsychUIDropDownItem extends FlxSpriteGroup {
 		bg.updateHitbox();
 		add(bg);
 
-		text = new FlxText(0, 0, width, 8);
+		text = new EditorText(0, 0, width, 8);
 		text.color = FlxColor.BLACK;
 		add(text);
 	}
@@ -607,13 +607,13 @@ private class MobileDropDownSelector extends FlxSubState {
 		panel.scrollFactor.set();
 		add(panel);
 
-		title = new FlxText(panelX + 16, panelY + 12, panelWidth - 32, 'Select an option', 16);
+		title = new EditorText(panelX + 16, panelY + 12, panelWidth - 32, 'Select an option', 16);
 		title.setFormat(Paths.font('vcr.ttf'), 16, FlxColor.WHITE, CENTER);
 		title.cameras = [uiCamera];
 		title.scrollFactor.set();
 		add(title);
 
-		hint = new FlxText(panelX + 16, panelY + 36, panelWidth - 32, 'Tap to select  •  Swipe to scroll  •  Tap outside to cancel', 8);
+		hint = new EditorText(panelX + 16, panelY + 36, panelWidth - 32, 'Tap to select  •  Swipe to scroll  •  Tap outside to cancel', 8);
 		hint.setFormat(Paths.font('vcr.ttf'), 8, 0xFFB9C4D1, CENTER);
 		hint.cameras = [uiCamera];
 		hint.scrollFactor.set();
@@ -627,7 +627,7 @@ private class MobileDropDownSelector extends FlxSubState {
 			add(row);
 			rows.push(row);
 
-			var label = new FlxText(0, 0, listWidth - 14, '', 11);
+			var label = new EditorText(0, 0, listWidth - 14, '', 11);
 			label.setFormat(Paths.font('vcr.ttf'), 11, FlxColor.BLACK, LEFT);
 			label.cameras = [uiCamera];
 			label.scrollFactor.set();
@@ -660,7 +660,7 @@ private class MobileDropDownSelector extends FlxSubState {
 				clearGesture();
 				return;
 			}
-			var deltaY:Float = touch.getScreenPosition(pointer).y - touchStartY;
+			var deltaY:Float = touchViewY(touch) - touchStartY;
 			if (touch.pressed && Math.abs(deltaY) >= DRAG_DEADZONE) {
 				didDrag = true;
 				// A list swipe follows the content, while the scrollbar follows the thumb.
@@ -687,7 +687,7 @@ private class MobileDropDownSelector extends FlxSubState {
 			var pickedRow = rowAtTouch(touch);
 			if (pickedRow >= 0 || touch.overlaps(scrollTrack, uiCamera)) {
 				touchID = touch.touchPointID;
-				touchStartY = touch.getScreenPosition(pointer).y;
+				touchStartY = touchViewY(touch);
 				touchStartScroll = firstVisible;
 				touchCandidate = pickedRow;
 				didDrag = false;
@@ -732,6 +732,10 @@ private class MobileDropDownSelector extends FlxSubState {
 			scrollThumb.setPosition(scrollTrack.x, scrollTrack.y + (listHeight - thumbHeight) * firstVisible / maxScroll);
 	}
 
+	inline function touchViewY(touch:FlxTouch):Float {
+		return touch.getViewPosition(uiCamera, pointer).y + uiCamera.viewMarginY;
+	}
+
 	function rowAtTouch(touch:FlxTouch):Int {
 		for (slot in 0...rows.length)
 			if (rows[slot].visible && touch.overlaps(rows[slot], uiCamera))
@@ -743,7 +747,7 @@ private class MobileDropDownSelector extends FlxSubState {
 		var max = maxScroll();
 		if (max <= 0)
 			return;
-		var y:Float = touch.getScreenPosition(pointer).y;
+		var y:Float = touchViewY(touch);
 		var travel:Float = scrollTrack.height - scrollThumb.height;
 		var ratio:Float = FlxMath.bound((y - scrollTrack.y - scrollThumb.height / 2) / Math.max(1, travel), 0, 1);
 		firstVisible = boundScroll(Math.round(ratio * max));
