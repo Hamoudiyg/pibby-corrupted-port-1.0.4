@@ -16,7 +16,7 @@ class AndroidNative
 			// The bridge always marshals this call to Android's UI thread. Sending it
 			// through ThreadUtil could leave the dialog queued behind unrelated work
 			// and reported success even when that worker later failed.
-			return JNI.createStaticMethod('com/leninasto/plusengine/EngineAndroidBridge', 'showAlert',
+			return JNI.createStaticMethod('com/Hamoudiyg/pibby_corrupted/EngineAndroidBridge', 'showAlert',
 				'(Ljava/lang/String;Ljava/lang/String;)Z', false, true)(title, message);
 		}
 		catch(e:Dynamic)
