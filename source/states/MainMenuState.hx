@@ -574,4 +574,3 @@ class PlusMainMenuItemGroup extends FlxTypedGroup<FlxSprite>
 		return add(item);
 	}
 }
-```[cite: 30, 35, 36, 37, 38]
