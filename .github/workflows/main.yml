@@ -665,10 +665,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $buildRoot = "export/release"
-          $outDir = Get-ChildItem -Path$buildRoot -Directory -Recurse -ErrorAction SilentlyContinue |
+          $outDir = Get-ChildItem -Path $buildRoot -Directory -Recurse -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -replace '\\','/' -match '/windows/bin$' } |
             Select-Object -First 1
-          if ($null -eq$outDir) {
+          if ($null -eq $outDir) {
             Write-Error "Windows output folder was not found under $buildRoot"
             Get-ChildItem -Path export -Directory -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
             exit 1
